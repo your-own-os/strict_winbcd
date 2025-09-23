@@ -1,14 +1,14 @@
 
 import sys
 
-from common import *
+from .common import *
 
 _devices = {}
 
 if 'windows' in sys.platform:
-    from devicelocatewin import scan_devices as _scan
+    from .devicelocatewin import scan_devices as _scan
 else:
-    from devicelocatelinux import scan_devices as _scan
+    from .devicelocatelinux import scan_devices as _scan
     
 
 def _scan_devices_linux():

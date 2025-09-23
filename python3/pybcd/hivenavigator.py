@@ -35,10 +35,9 @@
 ################################################################################
 
 import os
+import re
 import hivex
 import libhivexmod
-import re
-import sys
 
 REG_NONE = 0
 REG_SZ = 1
@@ -55,7 +54,8 @@ REG_QWORD = 11
 
 
 
-class HiveNavigator(object):
+class HiveNavigator:
+
     hive = None
     _nav = None
     _root = None
@@ -83,7 +83,6 @@ class HiveNavigator(object):
             libhivexmod.close(h)
         except RuntimeError:
             raise IOError('Unable to load the registry hive "%s"!' % fname)
-            sys.exit(2)
         return hivex.Hivex(fname)
 
     def __str__(self):

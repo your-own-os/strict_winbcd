@@ -1,5 +1,5 @@
 
-from common import *
+from .common import *
 
 # object type format for bcd:
 # 1 ? X   ????   X

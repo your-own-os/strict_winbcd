@@ -1,7 +1,7 @@
 
-from common import *
-from objects import *
-from bcdelement import BCDElement
+from .common import *
+from .objects import *
+from .bcdelement import BCDElement
 
 class BCDObject:
     rootnode = -1

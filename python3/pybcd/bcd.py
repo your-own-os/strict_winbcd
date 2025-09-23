@@ -1,24 +1,20 @@
 
 
-from common import *
-from hivenavigator import HiveNavigator
-from bcdobject import BCDObject, knownguids
-from bcdelement import BCDElement
+from .common import *
+from .hivenavigator import HiveNavigator
+from .bcdobject import BCDObject, knownguids
+from .bcdelement import BCDElement
 
 
 
 class BCD:
-    _nav = None
-    changed = False
-    readonly = False
-    _objects = None
-    
+
     def __init__(self, src, readonly=True):
-        '''TODO: docs'''
-        self.changed = False
-        self.readonly = readonly
         self._nav = HiveNavigator(src,)# write=(not readonly))
         self._nav.seek('/')
+        self.changed = False
+        self.readonly = readonly
+        self._objects = None
 
     def __getitem__(self, guid):
         guid = guid_bracket(guid)

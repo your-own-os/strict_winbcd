@@ -1,10 +1,11 @@
 import os, sys, struct
 
-import bcd, functools, itertools
+from . import bcd
+import functools, itertools
 
-from objects import knownguids
+from .objects import knownguids
 
-import devicelocate
+from . import devicelocate
 
 
 rawhex = lambda x:', '.join([hex(int(i))[2:].rjust(2,'0') for i in x])

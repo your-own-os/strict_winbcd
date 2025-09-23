@@ -1,9 +1,9 @@
 
 import struct
 
-from common import *
-from objects import ObjectAppType
-from bcddevice import BCDDevice
+from .common import *
+from .objects import ObjectAppType
+from .bcddevice import BCDDevice
 
 
 # element types:

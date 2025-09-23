@@ -1,7 +1,7 @@
 
-from common import *
-from elements import *
-from bcddevice import BCDDevice
+from .common import *
+from .elements import *
+from .bcddevice import BCDDevice
         
 class BCDElement:
     obj = None

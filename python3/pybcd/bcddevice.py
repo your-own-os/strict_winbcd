@@ -125,14 +125,14 @@ def _vhddiskfile_from(b):
     
 
 class BCDDevice:
-    type = None # a string for now
-    diskid = None
-    gpt = None
-    partid = None
-    disk = None
-    _raw = None
 
     def __init__(self, data=None):
+        self.type = None # a string for now
+        self.diskid = None
+        self.gpt = None
+        self.partid = None
+        self.disk = None
+        self._raw = None
         if isinstance(data, str):
             data = data.encode()
         self._raw = data

@@ -56,11 +56,10 @@ REG_QWORD = 11
 
 class HiveNavigator:
 
-    hive = None
-    _nav = None
-    _root = None
-
     def __init__(self, hive):
+        self.hive = None
+        self._nav = None
+        self._root = None
         if (isinstance(hive, hivex.Hivex)):
             self.hive = hive
         elif isinstance(hive, str):

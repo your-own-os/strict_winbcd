@@ -4,19 +4,18 @@ from .objects import *
 from .bcdelement import BCDElement
 
 class BCDObject:
-    rootnode = -1
-    bcd = None
-    _nav = None
-    _guid = None
-    _type = None
-    _type_info = None
-    title = None
-    _elements = None
-    changed = False
-    apptype = None
     
     def __init__(self, bcd, guid=None):
+        self.rootnode = -1
         self.bcd = bcd
+        self._nav = None
+        self._guid = None
+        self._type = None
+        self._type_info = None
+        self.title = None
+        self._elements = None
+        self.changed = False
+        self.apptype = None
         self._guid = guid_bracket(guid)
         self._nav = self.bcd._nav.get('/Objects/' + self._guid)
         self._type = self._nav.value('Type', path='Description')

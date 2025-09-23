@@ -4,21 +4,17 @@ from .elements import *
 from .bcddevice import BCDDevice
         
 class BCDElement:
-    obj = None
-    _type = None
-    _changed = False
-    _identifier = None
-    _enum = None
-    _value = None
-    fmt = None
     
     def __init__(self, obj, type):
         self.obj = obj
         self._type = type
-        self._type_info = element_info(self._type)
-        self.fmt = self._type_info[1]
+        self._changed = False
+        self._identifier = None
         self._enum = None
         self._value = None
+        self.fmt = None
+        self._type_info = element_info(self._type)
+        self.fmt = self._type_info[1]
 
     def __hash__(self):
         return hash((self._type, tuple(self.value)))

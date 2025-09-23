@@ -3,6 +3,7 @@
 
 from setuptools import setup, find_packages
 import os
+import sys
 
 # Read the README file for the long description
 with open(os.path.join(os.path.dirname(__file__), 'README'), 'r', encoding='utf-8') as f:
@@ -26,7 +27,8 @@ setup(
     author_email='',
     url='',
     license='MIT',
-    packages=find_packages(exclude=['test']),
+    packages=['pybcd'],
+    package_dir={'': 'python3'},
     install_requires=[
         'hivex',
     ],

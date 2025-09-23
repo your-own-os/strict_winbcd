@@ -1,26 +1,65 @@
 == pybcd ==
 
-Alright, so it's not quite finished yet, but this here is PyBCD, a BCD library
-and bcdedit replacement. It's pretty good so far.
+# PyBCD
 
-You need the hivex python library to use this. It's all Python3.
+A Python library for reading and writing Windows BCD (Boot Configuration Data) files.
 
-Things not implemented (yet):
- - Dynamic Disks (honestly, who uses these? still, I'll get it in eventually)
- - Write support (yeah, that one's in the books)
- 
-Since the BCD format is pretty much undocumented (even by Microsoft), I've
-reverse engineered the majority of it. Fortunately, the BCD is actually a
-registry hive and somebody's already written a library for that - hivex.
-What was needed was the numeric formats matching with their friendly names,
-some fancy Python magic, and the worst of all - reverse engineering the
-binary format that's used to designate devices. analyze/ contains some of my
-notes and programmatic generators for all of that.
+## Features
+- Read and parse BCD files
+- Modify BCD entries
+- Create and delete keys and values
+- Save changes back to BCD files
+- Export BCD keys to REG files
 
-test/ contains some sample BCDs I used for testing. These were generated with
-bcdedit.
+## Requirements
+- Python 3.6 or higher
+- hivex Python library
 
-To run a bcdedit clone, just run python3 bcdedit (depending on your python 
-setup)
+## Installation
 
-Unless otherwise stated, everything here's under the MIT license.
+You can install PyBCD using pip:
+
+```bash
+pip install .
+```
+
+Or from source:
+
+```bash
+python setup.py install
+```
+
+## Usage
+
+Here's a basic example of how to use PyBCD:
+
+```python
+from pybcd.bcd import BCD
+
+# Open a BCD file
+bcd = BCD('path/to/BCD', readonly=False)  # Set readonly=False to allow modifications
+
+# Access objects in the BCD
+for obj in bcd.objects:
+    print(f"Object: {obj.identifier}")
+    
+# Access specific elements
+bootmgr = bcd.bootmgr
+if bootmgr:
+    print(f"Default entry: {bcd.guid_to_known(bootmgr.default)}")
+
+# Make changes
+# (Example: This depends on what you want to modify)
+
+# Save changes
+bcd.save()
+```
+
+For more detailed usage, please refer to the docstrings in the code.
+
+## Notes
+- BCD format is mostly undocumented by Microsoft, this library is based on reverse engineering.
+- The BCD is actually a registry hive, and this library uses the hivex library to access it.
+
+## License
+Unless otherwise stated, everything here is under the MIT license.

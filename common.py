@@ -2,11 +2,8 @@
 
 import re
 
-
+# Dummy import for backward compatibility
 from colors import *
-
-# how many characters are reserved for an element name when dumping
-DUMP_SPACING = 24
 
 
 def enum(*sequential, **named):

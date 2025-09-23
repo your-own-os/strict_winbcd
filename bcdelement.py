@@ -75,60 +75,7 @@ class BCDElement:
             v = val
         self._value = v
 
-    def dump(self, tab='', verbose=False):
-        p = print
-        if self.identifier.startswith('custom:'):
-            p = printwarn
-        
-        iv = self.value
-        if self._enum:
-            if iv not in self._enum.reverse_mapping:
-                p = printwarn
-            else:
-                iv = self._enum.reverse_mapping[iv]
-        
-        v = element_transform_str.get(self.fmt, identity)(iv)
-        
-        vl = None # the value list, if it exists
-        # handle the first of an objectlist
-        if isinstance(iv, list) and len(v) > 0:
-            vl = v[1:]
-            v = v[0]
-        
-        # test if the guid exists
-        if isguid(v):
-            import random
-            if v not in self.obj.bcd:
-                p = printerror
-            if not verbose:
-                v = self.obj.bcd.guid_to_known(v)
-        
-        identifier = self.identifier 
-        if verbose:
-            identifier = '%s<%s>' % (self.identifier, self._type)
-        
-        # print the identifier
-        (printelementname if p is print else p)(
-            tab + identifier.ljust(DUMP_SPACING + int(verbose)*10),
-            end='')
-            
-        if isinstance(v, BCDDevice):
-            v = v.friendly(verbose)
-        # print the value (or first value if we're a list)
-        (p)(v)
-        
-        if vl:
-            # do listy stuff
-            for g in vl:
-                p = print
-                if isguid(g):
-                    if g in self.obj.bcd:
-                        if not verbose:
-                            g = self.obj.bcd.guid_to_known(g)
-                    else:
-                        p = printerror
-                
-                p(tab + ' ' * (DUMP_SPACING + int(verbose)*10) + g)
+
 
 
 

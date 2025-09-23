@@ -5,8 +5,6 @@ from hivenavigator import HiveNavigator
 from bcdobject import BCDObject, knownguids
 from bcdelement import BCDElement
 
-from devicelocate import scan_devices
-
 
 
 class BCD:
@@ -94,9 +92,6 @@ class BCD:
             #printerror('Error in default:\n', traceback.format_exc())
             return None
 
-    def dump(self, tab='', verbose=False):
-        scan_devices(verbose)
-        for o in self.objects:
-            o.dump(tab, verbose)
+
 
 # END OF LINE.

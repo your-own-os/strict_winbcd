@@ -89,21 +89,6 @@ class BCDObject:
             self._generate_elements()
         return self._elements
     
-    def dump(self, tab='', verbose=False):
-        t = ''
-        title = self.title
-        if verbose:
-            title += ' - %x' % (self._type)
-        
-        printheader('{0}{1}'.format(tab, title))
-        printgreen('{0}{1}'.format(tab, '-' * len(title)))
-        identifier = self.identifier if not verbose else self.guid
-        printelementname(tab + 'identifier'.ljust(DUMP_SPACING + int(verbose)*10), end='')
-        print(identifier)
-        for e in self.elements:
-            e.dump(tab + t, verbose)
-        print()
-    
    
 
 

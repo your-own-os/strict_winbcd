@@ -2,9 +2,6 @@
 
 import re
 
-# Dummy import for backward compatibility
-from colors import *
-
 
 def enum(*sequential, **named):
     enums = dict(zip(sequential, range(len(sequential))), **named)

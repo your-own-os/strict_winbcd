@@ -79,7 +79,6 @@ class BCD:
                 if i._type_info == (1,2,3) or 
                    i._type_info == (1,3,3)]
 
-
     @property
     def default(self):
         try:

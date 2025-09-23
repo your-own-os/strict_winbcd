@@ -8,14 +8,9 @@ class BCDObject:
     def __init__(self, bcd, guid=None):
         self.rootnode = -1
         self.bcd = bcd
-        self._nav = None
-        self._guid = None
-        self._type = None
-        self._type_info = None
         self.title = None
         self._elements = None
         self.changed = False
-        self.apptype = None
         self._guid = guid_bracket(guid)
         self._nav = self.bcd._nav.get('/Objects/' + self._guid)
         self._type = self._nav.value('Type', path='Description')
@@ -68,7 +63,6 @@ class BCDObject:
     
     def _generate_elements(self):
         self._elements = tuple((BCDElement(self, entry) for entry in self._nav.subkeys('Elements')))
-    
     
     @property
     def guid(self):

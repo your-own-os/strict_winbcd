@@ -2,7 +2,7 @@
 from .common import *
 from .elements import *
 from .bcddevice import BCDDevice
-        
+
 class BCDElement:
     
     def __init__(self, obj, type):
@@ -12,7 +12,6 @@ class BCDElement:
         self._identifier = None
         self._enum = None
         self._value = None
-        self.fmt = None
         self._type_info = element_info(self._type)
         self.fmt = self._type_info[1]
 

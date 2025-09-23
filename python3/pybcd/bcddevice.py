@@ -1,10 +1,5 @@
-import os, sys, struct
-
-from . import bcd
-import functools, itertools
-
+import struct
 from .objects import knownguids
-
 from . import devicelocate
 
 

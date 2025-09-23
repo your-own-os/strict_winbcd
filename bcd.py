@@ -88,8 +88,6 @@ class BCD:
         try:
             return self[self.bootmgr.default]
         except AttributeError:
-            #import traceback
-            #printerror('Error in default:\n', traceback.format_exc())
             return None
 
 

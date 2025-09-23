@@ -154,7 +154,7 @@ class BCDDevice:
         if not self.gpt:
             self.partid = value
     
-    def friendly(self, verbose=False):
+    def friendly(self):
         s = ''
         if self.type == 'boot':
             s += 'boot'
@@ -165,10 +165,7 @@ class BCDDevice:
                 s += '['
 
             if self.disk == 'partition':
-                friendly = None
-                if not verbose:
-                    friendly = devicelocate.entry_to_friendly(self.gpt, 
-                                    self.diskid, self.partid)
+                friendly = devicelocate.entry_to_friendly(self.gpt, self.diskid, self.partid)
                 if friendly:
                     s += friendly[0]
                 else:
@@ -190,7 +187,7 @@ class BCDDevice:
 
             if self.type == 'ramdisk' and self.optionsid:
                 optionsid = self.optionsid
-                if (not verbose) and self.optionsid in knownguids:
+                if self.optionsid in knownguids:
                     optionsid = knownguids[self.optionsid][0]
                 s += ',' + optionsid
 

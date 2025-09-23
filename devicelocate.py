@@ -20,17 +20,9 @@ def _scan_devices_linux():
         print(hex(int(device.get('ID_PART_TABLE_UUID'), 16)))
         print()
 
-def scan_devices(verbose=False):
+def scan_devices():
     global _devices
-    if verbose:
-        printdebug('Scanning Devices...')
     _devices = _scan()
-    if verbose:
-        from pprint import pprint
-        print(COLOR_DEBUG, end='')
-        print('Devices Found:')
-        pprint(_devices)
-        print(COLOR_RESET, end='')
 
 def entry_to_friendly(gpt, diskid, partid):
     return _devices.get((gpt, diskid, partid), ())

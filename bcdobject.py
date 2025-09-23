@@ -80,8 +80,8 @@ class BCDObject:
         try:
             return self.bcd.guid_to_known(self.guid)
         except Exception:
-            import traceback
-            printerror('Error in bcdobject.identifier:', traceback.format_exc())
+            # Let the exception propagate for the library user to handle
+            raise
 
     @property
     def elements(self):

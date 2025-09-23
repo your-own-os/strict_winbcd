@@ -1,5 +1,6 @@
 
 
+import functools
 from .common import *
 from .hivenavigator import HiveNavigator
 from .bcdobject import BCDObject, knownguids
@@ -62,7 +63,7 @@ class BCD:
             return guid
 
     @property
-    @cacheresult
+    @functools.lru_cache(maxsize=None)
     def description(self):
         return self._nav.value('KeyName', '/Description')
 
@@ -85,7 +86,3 @@ class BCD:
             return self[self.bootmgr.default]
         except AttributeError:
             return None
-
-
-
-# END OF LINE.

@@ -22,7 +22,7 @@ def enum(*sequential, **named):
     return type('Enum', (), enums)
 
 def guid_bracket(val, strict=False):
-    if (not strict) or isguid(val):
+    if (not strict) or is_guid(val):
         if val.startswith('{'):
             return val
         else:
@@ -31,7 +31,7 @@ def guid_bracket(val, strict=False):
         raise ValueError('"%s" is not a valid guid' % val)
 
 def guid_unbracket(val, strict=True):
-    if (not strict) or isguid(val):
+    if (not strict) or is_guid(val):
         if val.startswith('{'):
             return val[1:-1]
         else:
@@ -40,32 +40,13 @@ def guid_unbracket(val, strict=True):
         raise ValueError('"%s" is not a valid guid' % val)
             
 
-def isguid(val):
+def is_guid(val):
     val = str(val)
     if (val.count('{') ^ val.count('}')) or val.count('{') > 1:
         return False
     exp = r'^\{?[0-9A-Fa-f]{8}-([0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}\}?$'
     return bool(re.match(exp, val))
 
-def isint(val):
-    try:
-        int(val)
-        return True
-    except ValueError:
-        return False
-
-def cacheresult(func):
-    name = '_' + func.__name__
-    def load(self):
-        if hasattr(self, name):
-            return getattr(self, name)
-        else:
-            val = func(self)
-            setattr(self, name, val)
-            return val
-    return load
-    
-    
 
 class callbacklist(list):
 	'A list that calls a function when changed'
@@ -87,5 +68,3 @@ class callbacklist(list):
 			setattr(self, i, repl(getattr(self, i)))
 
 identity = lambda x:x
-
-# END OF LINE

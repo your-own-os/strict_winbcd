@@ -326,5 +326,3 @@ element_transform = {
 element_transform_str = {
     ElementFormat.IntegerList: lambda v:[hex(i) for i in v],
 }
-
-# END OF LINE.

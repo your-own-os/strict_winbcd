@@ -254,5 +254,3 @@ class BCDDevice:
             
         else:
             raise Exception('Unknown packet type %d' % ptype)
-
-# END OF LINE.

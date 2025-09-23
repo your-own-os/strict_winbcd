@@ -417,6 +417,3 @@ class HiveNavigator:
         for subkey in subkeys:
             subnav = nav.get(subkey)
             self._export_key(subnav, file)
-
-
-# END OF LINE.

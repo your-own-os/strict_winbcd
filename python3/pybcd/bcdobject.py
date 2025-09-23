@@ -88,7 +88,3 @@ class BCDObject:
         if self._elements is None:
             self._generate_elements()
         return self._elements
-    
-   
-
-

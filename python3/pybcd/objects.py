@@ -115,5 +115,3 @@ def info_to_objecttype(info):
     return (info[0] << 28 | 
             info[1] << 20 |
             info[2])
-
-# END OF LINE.

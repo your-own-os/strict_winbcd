@@ -30,7 +30,7 @@ IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS = 0x00560000
 splitchunks = lambda b,l:[b[i:i+l]
                           for i in range(0, len(b), l)]
 
-def isguid(val):
+def is_guid(val):
     val = str(val)
     if (val.count('{') ^ val.count('}')) or val.count('{') > 1:
         return False
@@ -67,7 +67,7 @@ def get_driveletter(volumeguid):
     if (volumeguid.startswith('\\\\?\\Volume') and
         not volumeguid.endswith('\\')):
         volumeguid += '\\'
-    if isguid(volumeguid):
+    if is_guid(volumeguid):
         volumeguid = '\\\\?\\Volume%s\\'
     if volumeguid.startswith('Volume'):
         volumeguid = '\\\\?\\%s\\' % volumeguid
@@ -85,7 +85,7 @@ def get_driveletter(volumeguid):
 def get_volumedevice(volume):
     'Get Device Volume name (e.g. \\Device\\HarddiskVolume1) from C: or GUID'
     volume = volume.strip('\x00').strip('\\').strip('.').strip('?').strip('\\')
-    if isguid(volume):
+    if is_guid(volume):
         volume = 'Volume' + volume
     buffer = (ctypes.c_wchar * 256)()
     l = QueryDosDevice(volume, buffer, len(buffer))
@@ -110,7 +110,7 @@ def get_volumespan(volume):
     'Return (drive number, partition offset) for a volume'
     
     volume = '\\\\.\\%s%s' % (
-                'Volume' if 'Volume{' in volume or isguid(volume) else '',
+                'Volume' if 'Volume{' in volume or is_guid(volume) else '',
                 volume.strip('\\').strip('.'
                     ).strip('?').strip('\\').strip('Volume')
                 )

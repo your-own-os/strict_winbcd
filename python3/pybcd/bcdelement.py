@@ -74,9 +74,3 @@ class BCDElement:
         else:
             v = val
         self._value = v
-
-
-
-
-
-# END OF LINE.

@@ -279,13 +279,15 @@ def element_info(type):
              
 # transformation functions from the BCD raw format to Python.
 # tuple of to/from functions
-_bcdqword = (lambda v:struct.pack('Q', v),
-            lambda v:struct.unpack('Q', v)[0])
+_bcdqword = (
+    lambda v: struct.pack('Q', v),
+    lambda v: struct.unpack('Q', v)[0],
+)
 
-_bcdqwordlist = (lambda v:b''.join((struct.pack('Q', v) for v in l)),
-                 lambda v:list((struct.unpack('Q', bytes(j))[0] 
-                                for j in zip(*[v[i::8] 
-                                               for i in range(8)]))))
+_bcdqwordlist = (
+    lambda v: b''.join((struct.pack('Q', x) for x in v)),
+    lambda v: list((struct.unpack('Q', bytes(j))[0] for j in zip(*[v[i::8] for i in range(8)]))),
+)
 
 _bcdtodo  = (lambda v:'TODO',
             lambda v:'TODO')

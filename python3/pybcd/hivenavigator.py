@@ -103,8 +103,9 @@ class HiveNavigator:
 
     def seek(self, path):
         'Seek to a new subkey. Inodes and paths are supported.'
-        newnav = []
+
         if isinstance(path, int):
+            newnav = []
             try:
                 while path != self._root:
                     newnav.append(path)
@@ -114,9 +115,12 @@ class HiveNavigator:
             except RuntimeError:
                 raise ValueError('Could not locate node %d' % path)
 
-        elif isinstance(path, str):
-            keypath = re.split(r'\\|/', path.rstrip('/\\'))
+            self._nav = newnav
+            return
 
+        if isinstance(path, str):
+            newnav = []
+            keypath = re.split(r'\\|/', path.rstrip('/\\'))
             if keypath:
                 newnav = self._nav[:]
                 for key in keypath:
@@ -134,15 +138,14 @@ class HiveNavigator:
                                 raise RuntimeError
                             newnav.append(child)
                         except RuntimeError:
-                            raise ValueError(
-                                'Could not locate key "%s" in path "%s"' % (key, path))
+                            raise ValueError('Could not locate key "%s" in path "%s"' % (key, path))
             else:
                 newnav = []
 
-        else:
-            raise ValueError('path must be a string or number')
+            self._nav = newnav
+            return
 
-        self._nav = newnav
+        raise ValueError('path must be a string or number')
 
     def exists(self, path):
         'Returns True if the given pathation (key) exists.'

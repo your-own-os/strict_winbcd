@@ -1,5 +1,5 @@
-from .common import guid_bracket, knownguids
-from .objects import object_info, object_info_str
+from .common import guid_bracket
+from .objects import object_info, object_info_str, knownguids
 from .bcdelement import BCDElement
 
 

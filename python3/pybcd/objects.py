@@ -80,9 +80,11 @@ extratitles = {
 def object_info(type):
     if isinstance(type, str):
         type = int(type, 16)
-    return ((0xF0000000 & type) >> 28,
-            (0x00F00000 & type) >> 20,
-             0x000FFFFF & type)
+    return (
+        (0xF0000000 & type) >> 28,
+        (0x00F00000 & type) >> 20,
+        (0x000FFFFF & type)
+    )
 
 
 def object_info_str(type):

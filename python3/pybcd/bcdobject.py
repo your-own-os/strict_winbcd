@@ -2,8 +2,9 @@ from .common import guid_bracket, knownguids
 from .objects import object_info, object_info_str
 from .bcdelement import BCDElement
 
+
 class BCDObject:
-    
+
     def __init__(self, bcd, guid=None):
         self.rootnode = -1
         self.bcd = bcd
@@ -15,12 +16,12 @@ class BCDObject:
         self._type = self._nav.value('Type', path='Description')
         self._type_info = object_info(self._type)
         self.apptype = self._type_info[2]
-        
+
         if self._guid in knownguids:
             self.title = knownguids[self._guid][1]
         else:
             self.title = object_info_str(self._type)
-            
+
         self.changed = False
 
     def __str__(self):
@@ -41,28 +42,28 @@ class BCDObject:
                 return e.value
         else:
             raise KeyError('Element "%s" not found' % identifier)
-    
+
     def __contains__(self, identifier):
         try:
             self[identifier]
             return True
         except KeyError:
             return False
-    
+
     def __setitem__(self, identifier, value):
         for e in self.elements:
             if e.identifier == identifier or e._type == identifier:
                 pass
-    
+
     def __getattr__(self, identifier):
         try:
             return self[identifier]
         except KeyError:
             raise AttributeError('Element "%s" not found' % identifier)
-    
+
     def _generate_elements(self):
         self._elements = tuple((BCDElement(self, entry) for entry in self._nav.subkeys('Elements')))
-    
+
     @property
     def guid(self):
         return self._guid

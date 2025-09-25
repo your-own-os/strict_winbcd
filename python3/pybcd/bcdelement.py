@@ -1,7 +1,8 @@
 from .elements import ElementClass, alias_dict, element_info, element_transform
 
+
 class BCDElement:
-    
+
     def __init__(self, obj, type):
         self.obj = obj
         self._type = type
@@ -24,23 +25,23 @@ class BCDElement:
     def _find_identifier(self):
         self._identifier = None
         self._enum = None
-        
+
         cls, fmt, subtype = self._type_info
-        
+
         v = None
-        
+
         if cls == ElementClass.Application:
             v = alias_dict[cls][self.obj._type_info[2]].get(subtype)
         else:
             v = alias_dict[cls].get(subtype)
-        
+
         if v is None:
             v = (fmt, 'custom:%x' % int(self._type, 16))
         elif len(v) == 3:
             self._enum = v[2]
-        
+
         self._identifier = v[1]
- 
+
     def _load_value(self):
         self._value = self.obj._nav.value('Element', path='Elements/' + self._type)
 
@@ -54,10 +55,9 @@ class BCDElement:
     def value(self):
         if self._value is None:
             self._load_value()
-        
+
         return element_transform[self._type_info[1]][1](self._value)
 
-                                                             
     @value.setter
     def value(self, val):
         raise NotImplementedError('value setting not done yet')

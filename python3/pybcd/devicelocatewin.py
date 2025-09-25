@@ -1,34 +1,33 @@
-
-from struct import unpack_from
-from uuid import UUID
-import ctypes
 import re
+import ctypes
+from uuid import UUID
+from struct import unpack_from
 
 
 kernel32 = ctypes.windll.kernel32
 
-FindFirstVolume                  = kernel32.FindFirstVolumeW
-FindNextVolume                   = kernel32.FindNextVolumeW
-FindVolumeClose                  = kernel32.FindVolumeClose
+FindFirstVolume = kernel32.FindFirstVolumeW
+FindNextVolume = kernel32.FindNextVolumeW
+FindVolumeClose = kernel32.FindVolumeClose
 
-CreateFile                       = kernel32.CreateFileW
-CloseHandle                      = kernel32.CloseHandle
-DeviceIoControl                  = kernel32.DeviceIoControl
+CreateFile = kernel32.CreateFileW
+CloseHandle = kernel32.CloseHandle
+DeviceIoControl = kernel32.DeviceIoControl
 
-GetLastError                     = kernel32.GetLastError
+GetLastError = kernel32.GetLastError
 
-QueryDosDevice                   = kernel32.QueryDosDeviceW
-GetVolumePathNamesForVolumeName  = kernel32.GetVolumePathNamesForVolumeNameW
+QueryDosDevice = kernel32.QueryDosDeviceW
+GetVolumePathNamesForVolumeName = kernel32.GetVolumePathNamesForVolumeNameW
 GetVolumeNameForVolumeMountPoint = kernel32.GetVolumeNameForVolumeMountPointW
 
-OPEN_EXISTING                        = 0x00000003
-IOCTL_DISK_GET_DRIVE_LAYOUT_EX       = 0x00070050
+OPEN_EXISTING = 0x00000003
+IOCTL_DISK_GET_DRIVE_LAYOUT_EX = 0x00070050
 IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS = 0x00560000
 
 
+def splitchunks(b, length):
+    return [b[i:i+length] for i in range(0, len(b), length)]
 
-splitchunks = lambda b,l:[b[i:i+l]
-                          for i in range(0, len(b), l)]
 
 def is_guid(val):
     val = str(val)
@@ -37,6 +36,7 @@ def is_guid(val):
     exp = r'^\{?[0-9A-Fa-f]{8}-([0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}\}?$'
     return bool(re.match(exp, val))
 
+
 def list_drives():
     buffer = (ctypes.c_wchar * 256)()
     for d in range(255):
@@ -44,6 +44,7 @@ def list_drives():
         if not QueryDosDevice(s, buffer, len(buffer)):
             break
         yield s
+
 
 def list_volumeguids():
     buffer = (ctypes.c_wchar * 50)()
@@ -61,11 +62,11 @@ def list_volumeguids():
         except Exception:
             pass
 
+
 def get_driveletter(volumeguid):
     buffer = (ctypes.c_wchar * 256)()
     numout = ctypes.c_int(0)
-    if (volumeguid.startswith('\\\\?\\Volume') and
-        not volumeguid.endswith('\\')):
+    if volumeguid.startswith('\\\\?\\Volume') and not volumeguid.endswith('\\'):
         volumeguid += '\\'
     if is_guid(volumeguid):
         volumeguid = '\\\\?\\Volume%s\\'
@@ -76,11 +77,12 @@ def get_driveletter(volumeguid):
                                            len(buffer),
                                            ctypes.pointer(numout)):
         return ''
-    l = filter(None, buffer.value.split('\x00'))
-    for mnt in l:
+    tlist = filter(None, buffer.value.split('\x00'))
+    for mnt in tlist:
         if len(mnt) == 3 and ord('A') <= ord(mnt[0]) <= ord('Z'):
             return mnt[:2]
     return ''
+
 
 def get_volumedevice(volume):
     'Get Device Volume name (e.g. \\Device\\HarddiskVolume1) from C: or GUID'
@@ -88,13 +90,13 @@ def get_volumedevice(volume):
     if is_guid(volume):
         volume = 'Volume' + volume
     buffer = (ctypes.c_wchar * 256)()
-    l = QueryDosDevice(volume, buffer, len(buffer))
-    return buffer[:l].strip('\x00')
+    ret = QueryDosDevice(volume, buffer, len(buffer))
+    return buffer[:ret].strip('\x00')
+
 
 def get_volumeguid(devicename):
     'Get Volume GUID from Volume Device Name (HarddiskVolume1)'
-    if (devicename[1] == ':' and
-        ord('A') <= ord(devicename[0].upper()) <= ord('Z')):
+    if devicename[1] == ':' and ord('A') <= ord(devicename[0].upper()) <= ord('Z'):
         devicename = devicename[0] + ':\\'
     else:
         devicename = '\\\\.\\' + \
@@ -106,23 +108,20 @@ def get_volumeguid(devicename):
     else:
         return ''
 
+
 def get_volumespan(volume):
     'Return (drive number, partition offset) for a volume'
-    
-    volume = '\\\\.\\%s%s' % (
-                'Volume' if 'Volume{' in volume or is_guid(volume) else '',
-                volume.strip('\\').strip('.'
-                    ).strip('?').strip('\\').strip('Volume')
-                )
+
+    volume = '\\\\.\\%s%s' % ('Volume' if 'Volume{' in volume or is_guid(volume) else '',
+                              volume.strip('\\').strip('.').strip('?').strip('\\').strip('Volume'))
     buffer = bytes(1024 * 16)
     numret = ctypes.c_int(0)
     f = CreateFile(volume, 0, 0, None, OPEN_EXISTING, 0, None)
-    DeviceIoControl(f, IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS,
-                        None, 1, buffer, len(buffer),
-                        ctypes.pointer(numret), None)
+    DeviceIoControl(f, IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS, None, 1, buffer, len(buffer), ctypes.pointer(numret), None)
     CloseHandle(f)
     d = buffer[:numret.value]
     return unpack_from('IQ', d, 8)
+
 
 def scan_volumes():
     'Yield (drive number, partition offset, partition guid) for each volume'
@@ -133,19 +132,18 @@ def scan_volumes():
         except Exception:
             pass
 
+
 def scan_drive(deviceid):
     deviceid = '\\\\.\\%s' % (
         deviceid.strip('\\').strip('?').strip('.').strip('\\'))
-    
-    f = CreateFile(deviceid, 0,0, None, OPEN_EXISTING, 0, None)
+
+    f = CreateFile(deviceid, 0, 0, None, OPEN_EXISTING, 0, None)
     buffer = bytes(1024 * 16)
     numret = ctypes.c_int(0)
-    if not DeviceIoControl(f, IOCTL_DISK_GET_DRIVE_LAYOUT_EX, None, 1,
-                        buffer, len(buffer),
-                        ctypes.pointer(numret), None):
+    if not DeviceIoControl(f, IOCTL_DISK_GET_DRIVE_LAYOUT_EX, None, 1, buffer, len(buffer), ctypes.pointer(numret), None):
         raise Exception('Could not scan the drive', deviceid)
     CloseHandle(f)
-    
+
     d = buffer[:numret.value]
     gpt = bool(unpack_from('I', d[:4])[0])
 
@@ -171,8 +169,8 @@ def scan_drive(deviceid):
         partids.append(partid)
 
     return (gpt, diskid, partids)
-        
-    
+
+
 def scan_drives():
     for deviceid in list_drives():
         yield scan_drive(deviceid)
@@ -190,14 +188,14 @@ def scan_devices():
                         partguid = partid
                         break
                 else:
-                    continue # we probably have a hidden volume
+                    continue        # we probably have a hidden volume
             else:
                 for n, off, guid in volumes:
                     if (n, off) == (disknum, partid):
                         partguid = guid
                         break
                 else:
-                    continue # no volume found matching the partition
+                    continue        # no volume found matching the partition
             partguid = 'Volume' + partguid
             driveletter = get_driveletter(partguid)
             devicename = get_volumedevice(partguid)
@@ -209,8 +207,3 @@ def scan_devices():
             names = tuple(names)
             d[(gpt, diskid, partid)] = names
     return d
-            
-                    
-
-#scan_drives()
-

@@ -7,7 +7,7 @@ from .bcdobject import BCDObject, knownguids
 class BCD:
 
     def __init__(self, src, readonly=True):
-        self._nav = HiveNavigator(src,)# write=(not readonly))
+        self._nav = HiveNavigator(src,)     # write=(not readonly))
         self._nav.seek('/')
         self.changed = False
         self.readonly = readonly
@@ -16,20 +16,20 @@ class BCD:
     def __getitem__(self, guid):
         guid = guid_bracket(guid)
         for o in self.objects:
-            if o.guid == guid or knownguids.get(o.guid,[None])[0] == guid:
+            if o.guid == guid or knownguids.get(o.guid, [None])[0] == guid:
                 return o
         else:
             raise KeyError('No guid ' + guid)
-    
+
     def __iter__(self):
         return iter(self.objects)
-    
+
     def __getattr__(self, guid):
         try:
             return self[guid_bracket(guid)]
         except KeyError:
             raise AttributeError('No guid ' + guid)
-            
+
     def __contains__(self, guid):
         try:
             self[guid]
@@ -45,14 +45,14 @@ class BCD:
 
     def guid_to_known(self, guid):
         guid = guid_bracket(guid)
-        
+
         v = knownguids.get(guid)
-        
+
         if v:
             return v[0]
-            
+
         default = self.default
-        
+
         if default and guid == default.guid:
             return '{default}'
         else:
@@ -68,12 +68,10 @@ class BCD:
         if self._objects is None:
             self._generate_objects()
         return self._objects
-        
+
     @property
     def osloaders(self):
-        return [i for i in self.objects 
-                if i._type_info == (1,2,3) or 
-                   i._type_info == (1,3,3)]
+        return [i for i in self.objects if i._type_info == (1, 2, 3) or i._type_info == (1, 3, 3)]
 
     @property
     def default(self):

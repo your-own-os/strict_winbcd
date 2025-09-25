@@ -7,7 +7,7 @@ from .bcdobject import BCDObject, knownguids
 class BCD:
 
     def __init__(self, src, readonly=True):
-        self._nav = HiveNavigator(src, write=(not readonly))
+        self._nav = HiveNavigator(src, not readonly)
         self._nav.seek('/')
 
         self._objects = None

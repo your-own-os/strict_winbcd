@@ -4,7 +4,6 @@ from .hivenavigator import HiveNavigator
 from .bcdobject import BCDObject, knownguids
 
 
-
 class BCD:
 
     def __init__(self, src, readonly=True):

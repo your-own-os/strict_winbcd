@@ -12,9 +12,9 @@
 
 ################################################################################
 # The MIT License (MIT)
-# 
+#
 # Copyright (c) 2014 Kevin Haroldsen
-# 
+#
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
 # in the Software without restriction, including without limitation the rights
@@ -51,7 +51,6 @@ REG_RESOURCE_LIST = 8
 REG_FULL_RESOURCE_DESCRIPTIOR = 9
 REG_RESOURCE_REQUIREMENTS_LISTS = 10
 REG_QWORD = 11
-
 
 
 class HiveNavigator:
@@ -94,7 +93,7 @@ class HiveNavigator:
     def _cur(self):
         'The currently focused inode'
         return self._nav[-1]
-    
+
     def get(self, path):
         'Get a new HiveNavigator class focused at path.'
         new = self.__class__(self.hive)
@@ -114,10 +113,10 @@ class HiveNavigator:
                 newnav.reverse()
             except RuntimeError:
                 raise ValueError('Could not locate node %d' % path)
-            
+
         elif isinstance(path, str):
             keypath = re.split(r'\\|/', path.rstrip('/\\'))
-            
+
             if keypath:
                 newnav = self._nav[:]
                 for key in keypath:
@@ -139,10 +138,10 @@ class HiveNavigator:
                                 'Could not locate key "%s" in path "%s"' % (key, path))
             else:
                 newnav = []
-                
+
         else:
             raise ValueError('path must be a string or number')
-        
+
         self._nav = newnav
 
     def exists(self, path):
@@ -169,7 +168,7 @@ class HiveNavigator:
         'Gets the value in a key-value pair in path. default can be used.'
         nav = self.get(kwargs['path']) if 'path' in kwargs else self
         v = None
-        
+
         try:
             vn = nav.hive.node_get_value(nav._cur, name)
             t = nav.hive.value_type(vn)[0]
@@ -186,16 +185,16 @@ class HiveNavigator:
                 v = nav.hive.value_value(vn)[1]
                 if t == REG_BINARY and isinstance(v, str):
                     v = v.encode()
-                    
+
             if v is None:
                 raise RuntimeError
-            
+
         except RuntimeError:
             if 'default' in kwargs:
-                return kwargs[default]
+                return kwargs['default']
             else:
                 raise KeyError('Value "%s" not found in key "%s"' % (name, nav.tell()))
-            
+
         return v
 
     def values(self, path='.'):
@@ -204,16 +203,14 @@ class HiveNavigator:
 
     def value_dict(self, path='.'):
         'Provides a dictionary of the key-value pairs in this registry key.'
-        l = path
-        return {k:self.value(k, path=l) for k in self.values(l)}
+        return {k: self.value(k, path=path) for k in self.values(path)}
 
     def value_exists(self, name, path='.'):
         'Returns True if the value name exists in key path.'
-        l = path
-        nav = self.get(l) if l != '.' else self
-        
+        nav = self.get(path) if path != '.' else self
+
         try:
-            vn = nav.hive.node_get_value(nav._cur, name)
+            nav.hive.node_get_value(nav._cur, name)
             return True
         except RuntimeError:
             return False
@@ -221,14 +218,13 @@ class HiveNavigator:
     def value_type(self, name, path='.'):
         'Returns the type of the value in path'
         nav = self.get(path) if path != '.' else self
-        
+
         try:
             vn = nav.hive.node_get_value(nav._cur, name)
             return int(nav.hive.value_type(vn)[0])
-        
+
         except RuntimeError:
             raise KeyError('Value "%s" not found in key "%s"' % (name, nav.tell()))
-        
 
     def walk(self, path='.'):
         'Recurses through path and returns (focus, keys, value_dict) similar to os.walk'
@@ -242,15 +238,13 @@ class HiveNavigator:
             newpath += key
             for i in self.walk(newpath):
                 yield i
-        
-
 
     def set_value(self, name, value, type=None, path='.'):
         '''Sets the value in a key-value pair in path.
         If the value doesn't exist, it will be created.
         If type is not specified, it will be auto-detected.'''
         nav = self.get(path) if path != '.' else self
-        
+
         # Auto-detect type if not specified
         if type is None:
             if isinstance(value, str):
@@ -267,13 +261,13 @@ class HiveNavigator:
                 type = REG_MULTI_SZ
             else:
                 raise TypeError('Cannot auto-detect type for value. Please specify type.')
-        
+
         try:
             # Try to delete existing value first if it exists
             if self.value_exists(name, path):
                 vn = nav.hive.node_get_value(nav._cur, name)
                 nav.hive.node_delete_value(nav._cur, vn)
-            
+
             # Set the new value based on type
             if type == REG_SZ or type == REG_EXPAND_SZ:
                 nav.hive.node_set_value_string(nav._cur, name, type, value)
@@ -289,19 +283,19 @@ class HiveNavigator:
                 raise ValueError(f'Unsupported value type: {type}')
         except Exception as e:
             raise RuntimeError(f'Failed to set value "{name}": {str(e)}')
-    
+
     def create_key(self, path):
         '''Creates a new key at the specified path. Path can be absolute or relative.'''
         if not path:
             raise ValueError('Path cannot be empty')
-        
+
         # Get the parent key path and the new key name
         if '/' in path or '\\' in path:
             # Use os.path for path manipulation
             import os
             parent_path = os.path.dirname(path)
             key_name = os.path.basename(path)
-            
+
             # Handle absolute paths
             if path.startswith('/') or path.startswith('\\'):
                 parent_nav = self.__class__(self.hive)
@@ -311,44 +305,44 @@ class HiveNavigator:
         else:
             parent_nav = self
             key_name = path
-        
+
         try:
             # Create the new key
             new_node = parent_nav.hive.node_add_child(parent_nav._cur, key_name)
-            
+
             # Create a new navigator for the new key
             new_nav = self.__class__(self.hive)
             new_nav.seek(new_node)
-            
+
             return new_nav
         except Exception as e:
             raise RuntimeError(f'Failed to create key "{path}": {str(e)}')
-    
+
     def delete_key(self, path):
         '''Deletes the key at the specified path.'''
         nav = self.get(path)
-        
+
         try:
             # Get the parent node
             parent_node = self.hive.node_parent(nav._cur)
             if parent_node == 0:
                 raise ValueError('Cannot delete the root key')
-            
+
             # Delete the node
             self.hive.node_delete(parent_node, nav._cur)
         except Exception as e:
             raise RuntimeError(f'Failed to delete key "{path}": {str(e)}')
-    
+
     def delete_value(self, name, path='.'):
         '''Deletes a value from the specified key.'''
         nav = self.get(path) if path != '.' else self
-        
+
         try:
             vn = nav.hive.node_get_value(nav._cur, name)
             nav.hive.node_delete_value(nav._cur, vn)
         except Exception as e:
             raise KeyError(f'Value "{name}" not found in key "{nav.tell()}": {str(e)}')
-    
+
     def save(self, filename=None):
         '''Saves the hive to a file. If no filename is provided, saves to the original file.'''
         if filename is None:
@@ -357,39 +351,39 @@ class HiveNavigator:
                 filename = self.hive._filename
             else:
                 raise ValueError('No filename provided and original filename not available')
-        
+
         try:
             self.hive.write(filename)
         except Exception as e:
             raise IOError(f'Failed to save hive to "{filename}": {str(e)}')
-    
+
     def export(self, path, filename):
         '''Exports a specific key and all its subkeys to a REG file.'''
         nav = self.get(path)
-        
+
         try:
             with open(filename, 'w', encoding='utf-16-le') as f:
                 # Write REG file header
                 f.write('Windows Registry Editor Version 5.00\n\n')
-                
+
                 # Export the key and its subtree
                 self._export_key(nav, f)
         except Exception as e:
             raise IOError(f'Failed to export key "{path}" to "{filename}": {str(e)}')
-    
+
     def _export_key(self, nav, file):
         '''Helper method for export() that recursively exports a key and its subtree.'''
         # Write the key path
         key_path = nav.tell().replace('/', '\\')
         file.write(f'[{key_path}]\n')
-        
+
         # Write the values
         values = nav.values()
         for value_name in values:
             try:
                 value_data = nav.value(value_name)
                 value_type = nav.value_type(value_name)
-                
+
                 # Format the value based on type
                 if value_type == REG_SZ or value_type == REG_EXPAND_SZ:
                     file.write(f'"{value_name}"="{value_data}"\n')
@@ -405,12 +399,12 @@ class HiveNavigator:
                     # Format multi-string values
                     hex_data = ''.join([f'{ord(c):02X}' for s in value_data for c in s + '\x00']) + '00'
                     file.write(f'"{value_name}"=hex(7):{hex_data}\n')
-            except Exception as e:
+            except Exception:
                 # Skip values that can't be exported
                 continue
-        
+
         file.write('\n')
-        
+
         # Recursively export subkeys
         subkeys = nav.subkeys()
         for subkey in subkeys:

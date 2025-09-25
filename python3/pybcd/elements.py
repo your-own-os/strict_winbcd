@@ -24,20 +24,20 @@ from .bcddevice import BCDDevice
 # 6 = Boolean
 # 7 = IntegerList
 
-ElementClass = enum(Library=0x1, 
-                    Application=0x2, 
-                    Device=0x3, 
+ElementClass = enum(Library=0x1,
+                    Application=0x2,
+                    Device=0x3,
                     Hidden=0x4)
-                    
-ElementFormat = enum(Unknown=0, 
-                     Device=1, 
-                     String=2, 
+
+
+ElementFormat = enum(Unknown=0,
+                     Device=1,
+                     String=2,
                      Object=3,
                      ObjectList=4,
-                     Integer=5, 
-                     Boolean=6, 
+                     Integer=5,
+                     Boolean=6,
                      IntegerList=7)
-
 
 
 # based on both my personal findings and on this website:
@@ -54,12 +54,12 @@ _library = {
     0x09: (6, 'recoveryenabled'),
     0x0A: (7, 'badmemorylist'),
     0x0B: (6, 'badmemoryaccess'),
-    0x0C: (5, 'firstmegabytepolicy', enum('UseNone','UseAll','UsePrivate')),
+    0x0C: (5, 'firstmegabytepolicy', enum('UseNone', 'UseAll', 'UsePrivate')),
     0x0D: (5, 'relocatephysical'),
     0x0E: (5, 'avoidlowmemory'),
     0x0F: (6, 'traditionalksegmappings'),
     0x10: (6, 'bootdebug'),
-    0x11: (5, 'debugtype', enum('Serial','1394','USB')),
+    0x11: (5, 'debugtype', enum('Serial', '1394', 'USB')),
     0x12: (5, 'debugaddress'),
     0x13: (5, 'debugport'),
     0x14: (5, 'baudrate'),
@@ -77,26 +77,26 @@ _library = {
     0x41: (6, 'optionsedit'),
     0x42: (5, 'keyringaddress'),
     # no alias
-    0x43: (1, 'bootstatusdatalogdevice'), 
+    0x43: (1, 'bootstatusdatalogdevice'),
     # no alias
-    0x44: (2, 'bootstatusdatalogfile'),   
+    0x44: (2, 'bootstatusdatalogfile'),
     # no alias
-    0x45: (6, 'bootstatusdatalogappend'), 
+    0x45: (6, 'bootstatusdatalogappend'),
     0x46: (6, 'graphicsmodedisabled'),
     0x47: (5, 'configaccesspolicy', enum('Default', 'DisallowMmConfig')),
     0x48: (6, 'nointegritychecks'),
     0x49: (6, 'testsigning'),
     0x4A: (2, 'fontpath'),
     # seems to be wrong in the table?
-    0x4B: (5, 'integrityservices'), 
+    0x4B: (5, 'integrityservices'),
     0x50: (6, 'extendedinput'),
     0x51: (5, 'initialconsoleinput'),
     # not in table
-    0x60: (6, 'isolatedcontext'), 
+    0x60: (6, 'isolatedcontext'),
     # not in table
-    0x65: (5, 'displaymessage', enum('Default','Resume','HyperV', 'Recovery','StartupRepair', 'SystemImageRecovery','CommandPrompt', 'SystemRestore', 'PushButtonReset')),
+    0x65: (5, 'displaymessage', enum('Default', 'Resume', 'HyperV', 'Recovery', 'StartupRepair', 'SystemImageRecovery', 'CommandPrompt', 'SystemRestore', 'PushButtonReset')),
     # not in table
-    0x77: (7, 'allowedinmemorysettings'), 
+    0x77: (7, 'allowedinmemorysettings'),
 }
 
 _bootmgr = {
@@ -263,59 +263,66 @@ alias_dict = {
     },
 
     # only works for devices
-    ElementClass.Device : _device,
+    ElementClass.Device: _device,
 
     # setup template elements
     ElementClass.Hidden: _setup,
-    
 }
+
 
 def element_info(type):
     if isinstance(type, str):
         type = int(type, 16)
-    return ((0xF0000000 & type) >> 28,
-            (0x0F000000 & type) >> 24,
-             0x00FFFFFF & type)
-             
+    return (
+        (0xF0000000 & type) >> 28,
+        (0x0F000000 & type) >> 24,
+        (0x00FFFFFF & type),
+    )
+
+
 # transformation functions from the BCD raw format to Python.
 # tuple of to/from functions
 _bcdqword = (
     lambda v: struct.pack('Q', v),
     lambda v: struct.unpack('Q', v)[0],
 )
-
 _bcdqwordlist = (
     lambda v: b''.join((struct.pack('Q', x) for x in v)),
     lambda v: list((struct.unpack('Q', bytes(j))[0] for j in zip(*[v[i::8] for i in range(8)]))),
 )
 
-_bcdtodo  = (lambda v:'TODO',
-            lambda v:'TODO')
+_bcdtodo = (
+    lambda v: 'TODO',
+    lambda v: 'TODO',
+)
 
 _bcdraw = (identity, identity)
 _bcdobj = _bcdraw
 _bcdobjlist = _bcdraw
 
 # different ways to express booleans
-_boolnames = {'0'    : False,
-             '1'    : True,
-             'on'   : True,
-             'off'  : False,
-             'true' : True,
-             'false': False,
-             'yes'  : True,
-             'no'   : False}
+_boolnames = {
+    '0':     False,
+    '1':     True,
+    'on':    True,
+    'off':   False,
+    'true':  True,
+    'false': False,
+    'yes':   True,
+    'no':    False,
+}
 
-_bcdbool  = (lambda v: bytes([int(_boolnames.get(v.lower(), v)
-                                   if isinstance(v,str) else v)]),
-            lambda v: bool(v[0]),
-            lambda v: ('No', 'Yes')[int(v)])
+_bcdbool = (
+    lambda v: bytes([int(_boolnames.get(v.lower(), v) if isinstance(v, str) else v)]),
+    lambda v: bool(v[0]),
+    lambda v: ('No', 'Yes')[int(v)]
+)
 
-_bcddevice = (None, lambda v:BCDDevice(v))
+_bcddevice = (None, lambda v: BCDDevice(v))
 
 # Match transformation functions to ElementFormats.
 element_transform = {
-    ElementFormat.Device:      _bcddevice,#_bcdtodo,
+    ElementFormat.Device:      _bcddevice,      # _bcdtodo,
     ElementFormat.String:      _bcdraw,
     ElementFormat.Object:      _bcdobj,
     ElementFormat.ObjectList:  _bcdobjlist,
@@ -325,5 +332,5 @@ element_transform = {
 }
 
 element_transform_str = {
-    ElementFormat.IntegerList: lambda v:[hex(i) for i in v],
+    ElementFormat.IntegerList: lambda v: [hex(i) for i in v],
 }

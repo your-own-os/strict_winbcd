@@ -1,10 +1,7 @@
-
-
 import functools
-from .common import *
+from .common import guid_bracket
 from .hivenavigator import HiveNavigator
 from .bcdobject import BCDObject, knownguids
-from .bcdelement import BCDElement
 
 
 

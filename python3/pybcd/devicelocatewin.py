@@ -7,19 +7,19 @@ import re
 
 kernel32 = ctypes.windll.kernel32
 
-FindFirstVolume                   = kernel32.FindFirstVolumeW
-FindNextVolume                    = kernel32.FindNextVolumeW
-FindVolumeClose                   = kernel32.FindVolumeClose
+FindFirstVolume                  = kernel32.FindFirstVolumeW
+FindNextVolume                   = kernel32.FindNextVolumeW
+FindVolumeClose                  = kernel32.FindVolumeClose
 
-CreateFile                        = kernel32.CreateFileW
-CloseHandle                       = kernel32.CloseHandle
-DeviceIoControl                   = kernel32.DeviceIoControl
+CreateFile                       = kernel32.CreateFileW
+CloseHandle                      = kernel32.CloseHandle
+DeviceIoControl                  = kernel32.DeviceIoControl
 
-GetLastError                      = kernel32.GetLastError
+GetLastError                     = kernel32.GetLastError
 
-QueryDosDevice                    = kernel32.QueryDosDeviceW
-GetVolumePathNamesForVolumeName   = kernel32.GetVolumePathNamesForVolumeNameW
-GateVolumeNameForVolumeMountPoint = kernel32.GetVolumeNameForVolumeMountPointW
+QueryDosDevice                   = kernel32.QueryDosDeviceW
+GetVolumePathNamesForVolumeName  = kernel32.GetVolumePathNamesForVolumeNameW
+GetVolumeNameForVolumeMountPoint = kernel32.GetVolumeNameForVolumeMountPointW
 
 OPEN_EXISTING                        = 0x00000003
 IOCTL_DISK_GET_DRIVE_LAYOUT_EX       = 0x00070050
@@ -158,15 +158,15 @@ def scan_drive(deviceid):
     partids = []
 
     for part in partitions:
-        letter = None
+        # letter = None
         if not part[37]:
             break
         if gpt:
             partid = '{' + str(UUID(bytes_le=part[48:64])) + '}'
         else:
             partid = unpack_from('Q', part, 8)[0]
-            #for i in c:
-                #if i
+            # for i in c:
+            #    if i
 
         partids.append(partid)
 

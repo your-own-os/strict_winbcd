@@ -1,7 +1,4 @@
-
-from .common import *
-from .elements import *
-from .bcddevice import BCDDevice
+from .elements import ElementClass, alias_dict, element_info, element_transform
 
 class BCDElement:
     

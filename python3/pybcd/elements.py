@@ -1,7 +1,6 @@
-
 import struct
 
-from .common import *
+from .common import enum, identity
 from .objects import ObjectAppType
 from .bcddevice import BCDDevice
 
@@ -282,7 +281,7 @@ def element_info(type):
 # tuple of to/from functions
 _bcdqword = (lambda v:struct.pack('Q', v),
             lambda v:struct.unpack('Q', v)[0])
-            
+
 _bcdqwordlist = (lambda v:b''.join((struct.pack('Q', v) for v in l)),
                  lambda v:list((struct.unpack('Q', bytes(j))[0] 
                                 for j in zip(*[v[i::8] 

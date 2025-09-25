@@ -56,21 +56,17 @@ REG_QWORD = 11
 class HiveNavigator:
 
     def __init__(self, hive):
-        self.hive = None
-        self._nav = None
-        self._root = None
-        if (isinstance(hive, hivex.Hivex)):
+        if isinstance(hive, hivex.Hivex):
             self.hive = hive
         elif isinstance(hive, str):
-            if os.path.exists(hive):
-                self.hive = self._load_hive(hive)
-            else:
+            if not os.path.exists(hive):
                 raise FileNotFoundError('File "%s" does not exist!' % hive)
-        elif isinstance(hive, self.__class__):
-            self.seek(hive.tell())
+            self.hive = self._load_hive(hive)
         else:
             raise ValueError('hive must be a Hivex or str object')
+
         self._root = self.hive.root()
+
         self._nav = [self._root]
 
     def _load_hive(self, fname):
@@ -139,8 +135,6 @@ class HiveNavigator:
                             newnav.append(child)
                         except RuntimeError:
                             raise ValueError('Could not locate key "%s" in path "%s"' % (key, path))
-            else:
-                newnav = []
 
             self._nav = newnav
             return

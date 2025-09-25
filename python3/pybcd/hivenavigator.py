@@ -55,13 +55,13 @@ REG_QWORD = 11
 
 class HiveNavigator:
 
-    def __init__(self, hive):
+    def __init__(self, hive, write=False):
         if isinstance(hive, hivex.Hivex):
             self.hive = hive
         elif isinstance(hive, str):
             if not os.path.exists(hive):
                 raise FileNotFoundError('File "%s" does not exist!' % hive)
-            self.hive = self._load_hive(hive)
+            self.hive = self._load_hive(hive, write)
         else:
             raise ValueError('hive must be a Hivex or str object')
 
@@ -69,7 +69,7 @@ class HiveNavigator:
 
         self._nav = [self._root]
 
-    def _load_hive(self, fname):
+    def _load_hive(self, fname, write):
         # because hivex craps out with a bad file, but still tries to release in the
         # __del__ method, we first check here to see if it can all be loaded.
         try:
@@ -77,7 +77,7 @@ class HiveNavigator:
             libhivexmod.close(h)
         except RuntimeError:
             raise IOError('Unable to load the registry hive "%s"!' % fname)
-        return hivex.Hivex(fname)
+        return hivex.Hivex(fname, write=write)
 
     def __str__(self):
         return '%s(%s)' % (self.__class__.__name__, self.tell())

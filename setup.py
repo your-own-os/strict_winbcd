@@ -37,7 +37,7 @@ setup(
         'pybcd': 'python3/pybcd'
     },
     package_data={
-        'pybcd': ['pybcd/*'],
+        'pybcd': ['*'],
     },
     install_requires=[
         'hivex',

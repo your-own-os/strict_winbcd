@@ -21,6 +21,14 @@ def enum(*sequential, **named):
     return type('Enum', (), enums)
 
 
+def is_guid(val):
+    val = str(val)
+    if (val.count('{') ^ val.count('}')) or val.count('{') > 1:
+        return False
+    exp = r'^\{?[0-9A-Fa-f]{8}-([0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}\}?$'
+    return bool(re.match(exp, val))
+
+
 def guid_bracket(val, strict=False):
     if (not strict) or is_guid(val):
         if val.startswith('{'):
@@ -39,14 +47,6 @@ def guid_unbracket(val, strict=True):
             return val
     else:
         raise ValueError('"%s" is not a valid guid' % val)
-
-
-def is_guid(val):
-    val = str(val)
-    if (val.count('{') ^ val.count('}')) or val.count('{') > 1:
-        return False
-    exp = r'^\{?[0-9A-Fa-f]{8}-([0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}\}?$'
-    return bool(re.match(exp, val))
 
 
 class callbacklist(list):

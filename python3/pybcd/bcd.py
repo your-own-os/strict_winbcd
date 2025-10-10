@@ -12,6 +12,45 @@ class BCD:
 
         self._objects = None
 
+    @property
+    @functools.lru_cache(maxsize=None)
+    def description(self):
+        return self._nav.value('KeyName', path='/Description')
+
+    @property
+    def objects(self):
+        if self._objects is None:
+            self._generate_objects()
+        return self._objects
+
+    @property
+    def osloaders(self):
+        return [i for i in self.objects if i._type_info == (1, 2, 3) or i._type_info == (1, 3, 3)]
+
+    @property
+    def default(self):
+        try:
+            return self[self.bootmgr.default]
+        except AttributeError:
+            return None
+
+    def guid_to_known(self, guid):
+        guid = guid_bracket(guid)
+
+        v = knownguids.get(guid)
+
+        if v:
+            return v[0]
+
+        default = self.default
+
+        if default and guid == default.guid:
+            return '{default}'
+        else:
+            return guid
+
+    def create(self):
+
     def __getitem__(self, guid):
         guid = guid_bracket(guid)
         for o in self.objects:
@@ -45,39 +84,10 @@ class BCD:
         else:
             self._objects = tuple()
 
-    def guid_to_known(self, guid):
-        guid = guid_bracket(guid)
+    def _create_description(self):
+        node = self.hive.node_add_child(self.root, 'Description')
+        self._set_sz(node, 'KeyName', 'BCD00000000')
+        self._set_dword(node, 'System', 0x1)
+        self._set_dword(node, 'TreatAsSystem', 0x1)
 
-        v = knownguids.get(guid)
 
-        if v:
-            return v[0]
-
-        default = self.default
-
-        if default and guid == default.guid:
-            return '{default}'
-        else:
-            return guid
-
-    @property
-    @functools.lru_cache(maxsize=None)
-    def description(self):
-        return self._nav.value('KeyName', path='/Description')
-
-    @property
-    def objects(self):
-        if self._objects is None:
-            self._generate_objects()
-        return self._objects
-
-    @property
-    def osloaders(self):
-        return [i for i in self.objects if i._type_info == (1, 2, 3) or i._type_info == (1, 3, 3)]
-
-    @property
-    def default(self):
-        try:
-            return self[self.bootmgr.default]
-        except AttributeError:
-            return None

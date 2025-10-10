@@ -60,7 +60,7 @@ class BCD:
     @property
     @functools.lru_cache(maxsize=None)
     def description(self):
-        return self._nav.value('KeyName', '/Description')
+        return self._nav.value('KeyName', path='/Description')
 
     @property
     def objects(self):

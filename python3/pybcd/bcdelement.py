@@ -14,7 +14,10 @@ class BCDElement:
         self.fmt = self._type_info[1]
 
     def __hash__(self):
-        return hash((self._type, tuple(self.value)))
+        if isinstance(self.value, list):
+            return hash((self._type, tuple(self.value)))
+        else:
+            return hash((self._type, self.value))
 
     def __str__(self):
         return 'BCDElement<%s=%s>' % (self.identifier, str(self.value))

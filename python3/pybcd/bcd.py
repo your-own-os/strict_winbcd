@@ -50,6 +50,7 @@ class BCD:
             return guid
 
     def create(self):
+        pass
 
     def __getitem__(self, guid):
         guid = guid_bracket(guid)

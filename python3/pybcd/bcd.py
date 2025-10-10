@@ -40,7 +40,10 @@ class BCD:
         return hash(frozenset((hash(o) for o in self.objects)))
 
     def _generate_objects(self):
-        self._objects = tuple((BCDObject(self, guid) for guid in self._nav.subkeys('/Objects')))
+        if self._nav.exists('/Objects'):
+            self._objects = tuple((BCDObject(self, guid) for guid in self._nav.subkeys('/Objects')))
+        else:
+            self._objects = tuple()
 
     def guid_to_known(self, guid):
         guid = guid_bracket(guid)

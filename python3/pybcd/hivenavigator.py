@@ -96,60 +96,18 @@ class HiveNavigator:
         'Get a new HiveNavigator class focused at path.'
         new = self.__class__(self.hive, self._write)
         new._nav = self._nav
-        new.seek(path)
+        new._seek(path, True)
         return new
 
     def seek(self, path):
         'Seek to a new subkey. Inodes and paths are supported.'
-
-        if isinstance(path, int):
-            newnav = []
-            try:
-                while path != self._root:
-                    newnav.append(path)
-                    path = self.hive.node_parent(path)
-                newnav.append(self._root)
-                newnav.reverse()
-            except RuntimeError:
-                raise ValueError('Could not locate node %d' % path)
-
-            self._nav = newnav
-            return
-
-        if isinstance(path, str):
-            newnav = []
-            keypath = re.split(r'\\|/', path.rstrip('/\\'))
-            if keypath:
-                newnav = self._nav[:]
-                for key in keypath:
-                    if not key:
-                        newnav = [self._root]
-                    elif key == '.':
-                        continue
-                    elif key == '..':
-                        if len(newnav) > 1:
-                            newnav.pop()
-                    else:
-                        try:
-                            child = self.hive.node_get_child(newnav[-1], key)
-                            if not child:
-                                raise RuntimeError
-                            newnav.append(child)
-                        except RuntimeError:
-                            raise ValueError('Could not locate key "%s" in path "%s"' % (key, path))
-
-            self._nav = newnav
-            return
-
-        raise ValueError('path must be a string or number')
+        self._seek(path, True)
 
     def exists(self, path):
         'Returns True if the given pathation (key) exists.'
-        try:
-            self.get(path)
-            return True
-        except RuntimeError:
-            return False
+        new = self.__class__(self.hive, self._write)
+        new._nav = self._nav
+        return new._seek(path, False)
 
     def key(self):
         'Returns the name of the current key.'
@@ -369,6 +327,54 @@ class HiveNavigator:
                 self._export_key(nav, f)
         except Exception as e:
             raise IOError(f'Failed to export key "{path}" to "{filename}": {str(e)}')
+
+    def _seek(self, path, raise_exception):
+        if isinstance(path, int):
+            newnav = []
+            try:
+                while path != self._root:
+                    newnav.append(path)
+                    path = self.hive.node_parent(path)
+                newnav.append(self._root)
+                newnav.reverse()
+            except RuntimeError:
+                if raise_exception:
+                    raise ValueError('Could not locate node %d' % path)
+                else:
+                    return False
+
+            self._nav = newnav
+            return True
+
+        if isinstance(path, str):
+            newnav = []
+            keypath = re.split(r'\\|/', path.rstrip('/\\'))
+            if keypath:
+                newnav = self._nav[:]
+                for key in keypath:
+                    if not key:
+                        newnav = [self._root]
+                    elif key == '.':
+                        continue
+                    elif key == '..':
+                        if len(newnav) > 1:
+                            newnav.pop()
+                    else:
+                        try:
+                            child = self.hive.node_get_child(newnav[-1], key)
+                            if not child:
+                                raise RuntimeError
+                            newnav.append(child)
+                        except RuntimeError:
+                            if raise_exception:
+                                raise ValueError('Could not locate key "%s" in path "%s"' % (key, path))
+                            else:
+                                return False
+
+            self._nav = newnav
+            return True
+
+        assert False
 
     def _export_key(self, nav, file):
         '''Helper method for export() that recursively exports a key and its subtree.'''

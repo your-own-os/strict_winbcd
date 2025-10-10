@@ -67,6 +67,8 @@ class HiveNavigator:
 
         self._root = self.hive.root()
 
+        self._write = write
+
         self._nav = [self._root]
 
     def _load_hive(self, fname, write):
@@ -92,7 +94,7 @@ class HiveNavigator:
 
     def get(self, path):
         'Get a new HiveNavigator class focused at path.'
-        new = self.__class__(self.hive)
+        new = self.__class__(self.hive, self._write)
         new._nav = self._nav
         new.seek(path)
         return new
@@ -295,7 +297,7 @@ class HiveNavigator:
 
             # Handle absolute paths
             if path.startswith('/') or path.startswith('\\'):
-                parent_nav = self.__class__(self.hive)
+                parent_nav = self.__class__(self.hive, self._write)
                 parent_nav.seek(parent_path)
             else:
                 parent_nav = self.get(parent_path)
@@ -308,7 +310,7 @@ class HiveNavigator:
             new_node = parent_nav.hive.node_add_child(parent_nav._cur, key_name)
 
             # Create a new navigator for the new key
-            new_nav = self.__class__(self.hive)
+            new_nav = self.__class__(self.hive, self._write)
             new_nav.seek(new_node)
 
             return new_nav

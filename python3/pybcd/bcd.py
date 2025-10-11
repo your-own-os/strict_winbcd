@@ -4,7 +4,9 @@ import functools
 import libhivexmod
 from .common import guid_bracket
 from .util import HiveNavigator, REG_SZ, REG_MULTI_SZ, REG_BINARY, REG_DWORD
-from .bcdobject import BCDObject, ObjectType, ObjectAppType, ObjectInheritClass, ElementClass, ElementFormat, knownguids, alias2guid, create_object_type, create_element_type
+from .objects import ObjectType, ObjectAppType, ObjectInheritClass, alias2guid, create_object_type
+from .elements import ElementClass, ElementFormat, create_element_type
+from .bcdobject import BCDObject, knownguids
 
 
 class BCD:

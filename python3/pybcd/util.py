@@ -1,0 +1,258 @@
+################################################################################
+# The MIT License (MIT)
+#
+# Copyright (c) 2014 Kevin Haroldsen
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in
+# all copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+# THE SOFTWARE.
+################################################################################
+
+import re
+import struct
+
+REG_NONE = 0
+REG_SZ = 1
+REG_EXPAND_SZ = 2
+REG_BINARY = 3
+REG_DWORD = 4
+REG_DWORD_BIG_ENDIAN = 5
+REG_LINK = 6
+REG_MULTI_SZ = 7
+REG_RESOURCE_LIST = 8
+REG_FULL_RESOURCE_DESCRIPTIOR = 9
+REG_RESOURCE_REQUIREMENTS_LISTS = 10
+REG_QWORD = 11
+
+
+class HiveNavigator:
+
+    "# The perfect companion class to hivex, it's a HiveNavigator that allows simple parsing of a registry hive."
+
+    def __init__(self, hive, root, nav=None):
+        self._hive = hive
+        self._root = root
+        if nav is None:
+            # we are at "/"
+            self._nav = [self._root]
+        else:
+            self._nav = nav[:]
+
+    def __str__(self):
+        return '%s(%s)' % (self.__class__.__name__, self.tell())
+
+    def __repr__(self):
+        return str(self)
+
+    def exists(self, path):
+        'Returns True if the given pathation (key) exists.'
+        new = self.__class__(self._hive, self._root, nav=self._nav)
+        return new._seek(path, False)
+
+    def get(self, path):
+        'Get a new HiveNavigator class focused at path.'
+        new = self.__class__(self._hive, self._root, nav=self._nav)
+        new._seek(path, True)
+        return new
+
+    def tell(self):
+        'Gives a path representation of the focus in the hive.'
+        return '/' + '/'.join([self._hive.node_name(i) for i in self._nav][1:])
+
+    def seek(self, path):
+        'Seek to a new subkey. Inodes and paths are supported.'
+        self._seek(path, True)
+
+    def key(self):
+        'Returns the name of the current key.'
+        return self._hive.node_name(self._cur())
+
+    def subkeys(self, path='.'):
+        'Lists all subkeys of the current focused key or path.'
+        return [self._hive.node_name(i) for i in self._hive.node_children(self.get(path)._cur())]
+
+    def value(self, name, **kwargs):
+        'Gets the value in a key-value pair in path. default can be used.'
+        nav = self.get(kwargs['path']) if 'path' in kwargs else self
+        v = None
+
+        try:
+            vn = nav._hive.node_get_value(nav._cur(), name)
+            t = nav._hive.value_type(vn)[0]
+
+            if t == REG_SZ:
+                v = nav._hive.value_string(vn)
+            elif t == REG_MULTI_SZ:
+                v = nav._hive.value_multiple_strings(vn)
+            elif t == REG_DWORD:
+                v = nav._hive.value_dword(vn)
+            elif t == REG_QWORD:
+                v = nav._hive.value_qword(vn)
+            else:
+                v = nav._hive.value_value(vn)[1]
+                if t == REG_BINARY and isinstance(v, str):
+                    v = v.encode()
+
+            if v is None:
+                raise RuntimeError
+
+        except RuntimeError:
+            if 'default' in kwargs:
+                return kwargs['default']
+            else:
+                raise KeyError('Value "%s" not found in key "%s"' % (name, nav.tell()))
+
+        return v
+
+    def values(self, path='.'):
+        'Lists all values of this key or path.'
+        return [self._hive.value_key(i) for i in self._hive.node_values(self.get(path)._cur())]
+
+    def value_dict(self, path='.'):
+        'Provides a dictionary of the key-value pairs in this registry key.'
+        return {k: self.value(k, path=path) for k in self.values(path)}
+
+    def value_exists(self, name, path='.'):
+        'Returns True if the value name exists in key path.'
+        nav = self.get(path) if path != '.' else self
+
+        try:
+            nav._hive.node_get_value(nav._cur(), name)
+            return True
+        except RuntimeError:
+            return False
+
+    def value_type(self, name, path='.'):
+        'Returns the type of the value in path'
+        nav = self.get(path) if path != '.' else self
+
+        try:
+            vn = nav._hive.node_get_value(nav._cur(), name)
+            return int(nav._hive.value_type(vn)[0])
+
+        except RuntimeError:
+            raise KeyError('Value "%s" not found in key "%s"' % (name, nav.tell()))
+
+    def walk(self, path='.'):
+        'Recurses through path and returns (focus, keys, value_dict) similar to os.walk'
+        keys = self.subkeys(path)
+        vals = self.value_dict(path)
+        yield (path, keys, vals)
+        for key in keys:
+            newpath = path
+            if not (path.endswith('/') or path.endswith('\\')):
+                newpath += '/'
+            newpath += key
+            for i in self.walk(newpath):
+                yield i
+
+    def create_subkey(self, path):
+        '''Creates a new key at the specified path. Path can be absolute or relative.'''
+        assert len(path) > 0
+
+        # FIXME
+        assert not ('/' in path or '\\' in path)
+        parent_nav = self
+        key_name = path
+
+        # Create the new key
+        self._hive.node_add_child(parent_nav._cur(), key_name)
+
+        # Create a new navigator for the new key if neccessary
+        new_nav = self.__class__(self._hive, self._root)
+        new_nav.seek(key_name)
+
+        return new_nav
+
+    def set_value(self, name, value_type, value, path='.'):
+        '''Sets the value in a key-value pair in path. Create value if neccessary.'''
+        nav = self.get(path) if path != '.' else self
+
+        # Set the new value based on type
+        if value_type == REG_SZ:
+            self._set_value(nav._cur(), name, REG_SZ, value.encode('utf-16-le') + b'\x00\x00')
+        elif value_type == REG_EXPAND_SZ:
+            assert False
+        elif value_type == REG_BINARY:
+            self._set_value(nav._cur(), name, REG_BINARY, value)
+        elif value_type == REG_DWORD:
+            self._set_value(nav._cur(), name, REG_DWORD, struct.pack('<I', value))
+        elif value_type == REG_MULTI_SZ:
+            self._set_value(nav._cur(), name, REG_MULTI_SZ, b''.join(x.encode('utf-16-le') + b'\x00\x00' for x in value) + b'\x00\x00')
+        elif value_type == REG_QWORD:
+            assert False
+        else:
+            assert False
+
+    def _cur(self):
+        'The currently focused inode'
+        return self._nav[-1]
+
+    def _seek(self, path, raise_exception):
+        if isinstance(path, int):
+            newnav = []
+            try:
+                while path != self._root:
+                    newnav.append(path)
+                    path = self._hive.node_parent(path)
+                newnav.append(self._root)
+                newnav.reverse()
+            except RuntimeError:
+                if raise_exception:
+                    raise ValueError('Could not locate node %d' % path)
+                else:
+                    return False
+
+            self._nav = newnav
+            return True
+
+        if isinstance(path, str):
+            newnav = []
+            keypath = re.split(r'\\|/', path.rstrip('/\\'))
+            if keypath:
+                newnav = self._nav[:]
+                for key in keypath:
+                    if not key:
+                        newnav = [self._root]
+                    elif key == '.':
+                        continue
+                    elif key == '..':
+                        if len(newnav) > 1:
+                            newnav.pop()
+                    else:
+                        try:
+                            child = self._hive.node_get_child(newnav[-1], key)
+                            if not child:
+                                raise RuntimeError
+                            newnav.append(child)
+                        except RuntimeError:
+                            if raise_exception:
+                                raise ValueError('Could not locate key "%s" in path "%s"' % (key, path))
+                            else:
+                                return False
+
+            self._nav = newnav
+            return True
+
+        assert False
+
+    def _set_value(self, node, key, value_type, value):
+        self._hive.node_set_value(node, {
+            'key': key,
+            't': value_type,
+            'value': value
+        })

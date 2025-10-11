@@ -270,6 +270,30 @@ alias_dict = {
 }
 
 
+def create_element_type(element_class, element_format, element_id, test=None):
+    elemClassMap = {
+        ElementClass.Library: 0x1000_0000,
+        ElementClass.Application: 0x2000_0000,
+        ElementClass.Device: 0x3000_0000,
+        "FIXME": 0x4000_0000,                       # should be "TEMPLATE"?
+    }
+    elemFormatMap = {
+        ElementFormat.Device: 0x0100_0000,
+        ElementFormat.String: 0x0200_0000,
+        ElementFormat.Object: 0x0300_0000,
+        ElementFormat.ObjectList: 0x0400_0000,
+        ElementFormat.Integer: 0x0500_0000,
+        ElementFormat.Boolean: 0x0600_0000,
+        ElementFormat.IntegerList: 0x0700_0000,
+    }
+
+    val = elemClassMap[element_class] + elemFormatMap[element_format] + element_id
+    val_str = hex(val)[2:].zfill(8)
+    if test:
+        assert val_str == test, f'create_element_type failed, was {val_str}, should be {test}'
+    return val_str
+
+
 def element_info(type):
     if isinstance(type, str):
         type = int(type, 16)

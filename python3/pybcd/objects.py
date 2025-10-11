@@ -16,8 +16,17 @@ from .common import enum, guid_bracket
 # 3 ???????
 # device
 
-ObjectType = enum(Application=0x1, Inheritable=0x2, Device=0x3)
-ObjectImageType = enum(Firmware=0x1, Boot=0x2, Ntldr=0x3, Realmode=0x4)
+ObjectType = enum(Application=0x1,
+                  Inheritable=0x2,
+                  Device=0x3)
+
+
+ObjectImageType = enum(Firmware=0x1,
+                       Boot=0x2,
+                       Ntldr=0x3,
+                       Realmode=0x4)
+
+
 ObjectAppType = enum(FirmwareMgr=0x1,
                      WinBootMgr=0x2,
                      WinBootLdr=0x3,
@@ -27,7 +36,11 @@ ObjectAppType = enum(FirmwareMgr=0x1,
                      Setupldr=0x7,
                      BootSect=0x8,
                      Startup=0x9)
-ObjectInheritClass = enum(Library=0x1, Application=0x2, Device=0x3)
+
+
+ObjectInheritClass = enum(Library=0x1,
+                          Application=0x2,
+                          Device=0x3)
 
 
 # known guids matching with the aliases and titles
@@ -75,6 +88,48 @@ extratitles = {
     (1, 1, 0xFFFFF): 'Firmware Application',
     (1, 2, 4): 'Resume from Hibernate'
     }
+
+
+def alias2guid(alias):
+    for k, v in knownguids.items():
+        if v[0] == alias:
+            return k
+    assert False
+
+
+def create_object_type(object_type, object_type_flags, object_id, test=None):
+    objTypeMap = {
+        ObjectType.Application: 0x1000_0000,
+        ObjectType.Inheritable: 0x2000_0000,
+        ObjectType.Device: 0x3000_0000,
+    }
+    objAppTypeMap = {
+        ObjectAppType.FirmwareMgr: 0x0010_0000,
+        ObjectAppType.WinBootMgr:  0x0020_0000,
+        "FIXME1":                  0x0030_0000,              # should be "LEGACY_LOADER"?
+        "FIXME2":                  0x0040_0000,              # should be "REAL_MODE"?
+    }
+    inheritClassMap = {
+        ObjectInheritClass.Library: 0x0010_0000,             # should be "ANY"?
+        ObjectInheritClass.Application: 0x0020_0000,
+        ObjectInheritClass.Device: 0x0030_0000,
+    }
+
+    val = objTypeMap[object_type]
+
+    if object_type == ObjectType.Application:
+        val += objAppTypeMap[object_type_flags]
+    elif object_type == ObjectType.Inheritable:
+        val += inheritClassMap[object_type_flags]
+    else:
+        assert False
+
+    val += object_id
+
+    if test:
+        assert val == test, f'create_object_type failed, was {val}, should be {test}'
+
+    return val
 
 
 def object_info(type):

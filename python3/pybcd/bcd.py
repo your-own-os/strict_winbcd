@@ -26,7 +26,7 @@ import hivex
 import struct
 import functools
 import libhivexmod
-from .util import HiveNavigator, REG_SZ, REG_MULTI_SZ, REG_BINARY, REG_DWORD, guid_bracket
+from .util import REG_SZ, REG_MULTI_SZ, REG_BINARY, REG_DWORD, HiveNavigator, guid_bracket
 from .objects import ObjectType, ObjectAppType, ObjectInheritClass, alias2guid, create_object_type
 from .elements import ElementClass, ElementFormat, create_element_type
 from .bcdobject import BCDObject, knownguids
@@ -77,6 +77,7 @@ class BCD:
         else:
             return guid
 
+    # FIXME: this is not flexible at all
     def create(self, description, disk_uuid, efi_part_uuid, win_part_uuid, loader_uuid, resume_uuid):
         assert self._nav.tell() == '/'
 

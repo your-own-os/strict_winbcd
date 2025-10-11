@@ -104,7 +104,7 @@ class BCD:
             nav.set_value('TreatAsSystem', REG_DWORD, 0x1)
 
         # create "Objectes"
-        nav = self._nav.create_subkey('Objects', cd=True)
+        nav = self._nav.create_subkey('Objects')
         if True:
             nav2 = nav.create_subkey(alias2guid('emssettings'))
             if True:

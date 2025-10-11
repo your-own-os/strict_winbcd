@@ -1,15 +1,16 @@
+import hivex
 import functools
+import libhivexmod
 from .common import guid_bracket
-from .hivenavigator import HiveNavigator
+from .util import HiveNavigator
 from .bcdobject import BCDObject, knownguids
 
 
 class BCD:
 
     def __init__(self, src, readonly=True):
-        self._nav = HiveNavigator(src, not readonly)
-        self._nav.seek('/')
-
+        self._hive = self._load_hive(src, not readonly)
+        self._nav = HiveNavigator(self._hive, self._hive.root())
         self._objects = None
 
     @property
@@ -79,6 +80,16 @@ class BCD:
     def __hash__(self):
         return hash(frozenset((hash(o) for o in self.objects)))
 
+    def _load_hive(self, fname, write):
+        # because hivex craps out with a bad file, but still tries to release in the
+        # __del__ method, we first check here to see if it can all be loaded.
+        try:
+            h = libhivexmod.open(fname, 0)
+            libhivexmod.close(h)
+        except RuntimeError:
+            raise IOError('Unable to load the registry hive "%s"!' % fname)
+        return hivex.Hivex(fname, write=write)
+
     def _generate_objects(self):
         if self._nav.exists('/Objects'):
             self._objects = tuple((BCDObject(self, guid) for guid in self._nav.subkeys('/Objects')))
@@ -86,9 +97,7 @@ class BCD:
             self._objects = tuple()
 
     def _create_description(self):
-        node = self.hive.node_add_child(self.root, 'Description')
+        node = self._hive.node_add_child(self.root, 'Description')
         self._set_sz(node, 'KeyName', 'BCD00000000')
         self._set_dword(node, 'System', 0x1)
         self._set_dword(node, 'TreatAsSystem', 0x1)
-
-

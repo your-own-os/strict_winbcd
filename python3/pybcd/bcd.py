@@ -236,13 +236,19 @@ class BCD:
         self._hive.commit(self._src)
 
     def add_system(self, description, disk_uuid, part_uuid):
+        assert self._nav.exists(alias2guid('bootmgr'))
         assert isinstance(disk_uuid, uuid.UUID)
         assert isinstance(part_uuid, uuid.UUID)
 
-        loader_uuid = uuid.uuid4()
+        if self._nav.value('Element', path=os.path.join("/Objects", alias2guid('bootmgr'), create_element_type(ElementClass.Library, ElementFormat.String, 0x2, '12000002'))).endswith(".efi"):
+            boot_mode = BootMode.EFI
+        else:
+            boot_mode = BootMode.BIOS
+
+        loader_uuid = uuid.UUID()
         assert not self._nav.exists(guid_bracket(str(loader_uuid)))
 
-        resume_uuid = uuid.uuid4()
+        resume_uuid = uuid.UUID()
         assert not self._nav.exists(guid_bracket(str(resume_uuid)))
 
         # boot entry

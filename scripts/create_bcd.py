@@ -185,7 +185,50 @@ class BCD:
         self.resume_uuid = uuid.uuid4()
 
     def create(self):
+        self._create_description()
+        self._create_objects()
+        self._create_ems()
+        self._create_resume_loader_settings()
+        self._create_debugger_settings()
+        self._create_bad_memory()
+        self._create_boot_loader_settings()
+        self._create_global_settings()
+        self._create_hypervisor_settings()
+        self._create_windows_bootmgr()
+        self._create_firmware_bootmgr()
+        self._create_windows_memory_tester()
+        self._create_windows_resume()
+        self._create_windows_loader()
         self.hive.commit(self.target_file)
+
+    def _set_value(self, node, key, t, value):
+        self.hive.node_set_value(node, {
+            'key': key,
+            't': t,
+            'value': value
+        })
+
+    def _set_sz(self, node, key, string):
+        self._set_value(node, key, REG_SZ, string.encode('utf-16-le') + b'\x00\x00')
+
+    def _set_dword(self, node, key, dword):
+        self._set_value(node, key, REG_DWORD, struct.pack('<I', dword))
+
+    def _set_binary(self, node, key, binary):
+        self._set_value(node, key, REG_BINARY, binary)
+
+    def _set_multi_sz(self, node, key, strings):
+        self._set_value(node, key, REG_MULTI_SZ,
+                        b''.join(x.encode('utf-16-le') + b'\x00\x00' for x in strings) + b'\x00\x00')
+
+    def _create_description(self):
+        node = self.hive.node_add_child(self.root, CONST_DESC)
+        self._set_sz(node, 'KeyName', 'BCD00000000')
+        self._set_dword(node, 'System', 0x1)
+        self._set_dword(node, 'TreatAsSystem', 0x1)
+
+    def _create_objects(self):
+        self.objects = self.hive.node_add_child(self.root, 'Objects')
 
     def _create_object(self, guid, type_dword, firmware_variable=None):
         node = self.hive.node_add_child(self.objects, guid)
@@ -201,6 +244,108 @@ class BCD:
         element = self.hive.node_add_child(elements, key)
         setter(element, CONST_ELEMENT, value)
 
+    def _create_ems(self):
+        obj_node = self._create_object(GUID_EMS_SETTINGS_GROUP, OBJECT_TYPE_EMS_SETTINGS)
+        self._create_element(obj_node, BCDE_LIBRARY_TYPE_EMS_ENABLED, self._set_binary, b'\x00')
+
+    def _create_resume_loader_settings(self):
+        obj_node = self._create_object(GUID_RESUME_LOADER_SETTINGS_GROUP, OBJECT_TYPE_RESUME_LOADER_SETTINGS)
+        self._create_element(obj_node, BCDE_LIBRARY_TYPE_INHERIT, self._set_multi_sz, [GUID_GLOBAL_SETTINGS_GROUP])
+
+    def _create_debugger_settings(self):
+        obj_node = self._create_object(GUID_DEBUGGER_SETTINGS_GROUP, OBJECT_TYPE_DEBUGGER_SETTINGS)
+        # 4 means Local debugger type
+        self._create_element(obj_node, BCDE_LIBRARY_TYPE_DEBUGGER_TYPE, self._set_binary,
+                             pack_uint64(0x4))
+
+    def _create_bad_memory(self):
+        # no elements
+        self._create_object(GUID_BAD_MEMORY_GROUP, OBJECT_TYPE_BAD_MEMORY)
+
+    def _create_boot_loader_settings(self):
+        obj_node = self._create_object(GUID_BOOT_LOADER_SETTINGS_GROUP, OBJECT_TYPE_BOOT_LOADER_SETTINGS)
+        self._create_element(obj_node, BCDE_LIBRARY_TYPE_INHERIT, self._set_multi_sz, [
+            GUID_GLOBAL_SETTINGS_GROUP,
+            GUID_HYPERVISOR_SETTINGS_GROUP
+        ])
+
+    def _create_global_settings(self):
+        obj_node = self._create_object(GUID_GLOBAL_SETTINGS_GROUP, OBJECT_TYPE_GLOBAL_SETTINGS)
+        self._create_element(obj_node, BCDE_LIBRARY_TYPE_INHERIT, self._set_multi_sz, [
+            GUID_DEBUGGER_SETTINGS_GROUP,
+            GUID_EMS_SETTINGS_GROUP,
+            GUID_BAD_MEMORY_GROUP
+        ])
+
+    def _create_hypervisor_settings(self):
+        obj_node = self._create_object(GUID_HYPERVISOR_SETTINGS_GROUP, OBJECT_TYPE_HYPERVISOR_SETTINGS)
+        # 0 means Serial debugger
+        self._create_element(obj_node, BCDE_OSLOADER_TYPE_HYPERVISOR_DEBUGGER_TYPE, self._set_binary, pack_uint64(0x0))
+        self._create_element(obj_node, BCDE_OSLOADER_TYPE_HYPERVISOR_DEBUGGER_PORT_NUMBER, self._set_binary,
+                             pack_uint64(0x1))
+        self._create_element(obj_node, BCDE_OSLOADER_TYPE_HYPERVISOR_DEBUGGER_BAUDRATE, self._set_binary,
+                             pack_uint64(115200))
+
+    def _create_windows_bootmgr(self):
+        obj_node = self._create_object(GUID_WINDOWS_BOOTMGR, OBJECT_TYPE_WINDOWS_BOOTMGR)
+        self._create_element(obj_node, BCDE_LIBRARY_TYPE_APPLICATION_DEVICE, self._set_binary,
+                             create_device_value(self.disk_uuid, self.efi_part_uuid))
+        self._create_element(obj_node, BCDE_LIBRARY_TYPE_APPLICATION_PATH, self._set_sz,
+                             r'\EFI\Microsoft\Boot\bootmgfw.efi')
+        self._create_element(obj_node, BCDE_LIBRARY_TYPE_DESCRIPTION, self._set_sz, r'Windows Boot Manager')
+        self._create_element(obj_node, BCDE_LIBRARY_TYPE_PREFERRED_LOCALE, self._set_sz, LOCALE)
+        self._create_element(obj_node, BCDE_LIBRARY_TYPE_INHERIT, self._set_multi_sz, [
+            GUID_GLOBAL_SETTINGS_GROUP
+        ])
+        self._create_element(obj_node, BCDE_BOOTMGR_TYPE_DEFAULT_OBJECT, self._set_sz, format_uuid(self.loader_uuid))
+        self._create_element(obj_node, BCDE_BOOTMGR_TYPE_RESUME_OBJECT, self._set_sz, format_uuid(self.resume_uuid))
+        self._create_element(obj_node, BCDE_BOOTMGR_TYPE_DISPLAY_ORDER, self._set_multi_sz, [
+            format_uuid(self.loader_uuid)
+        ])
+        self._create_element(obj_node, BCDE_BOOTMGR_TYPE_TOOLS_DISPLAY_ORDER, self._set_multi_sz, [
+            GUID_WINDOWS_MEMORY_TESTER
+        ])
+        # 30 seconds timeout
+        self._create_element(obj_node, BCDE_BOOTMGR_TYPE_TIMEOUT, self._set_binary, pack_uint64(30))
+
+    def _create_firmware_bootmgr(self):
+        obj_node = self._create_object(GUID_FIRMWARE_BOOTMGR, OBJECT_TYPE_FIRMWARE_BOOTMGR)
+        self._create_element(obj_node, BCDE_BOOTMGR_TYPE_DISPLAY_ORDER, self._set_multi_sz, [
+            GUID_WINDOWS_BOOTMGR
+        ])
+        self._create_element(obj_node, BCDE_BOOTMGR_TYPE_TIMEOUT, self._set_binary, pack_uint64(0))
+
+    def _create_windows_memory_tester(self):
+        obj_node = self._create_object(GUID_WINDOWS_MEMORY_TESTER, OBJECT_TYPE_WINDOWS_MEMORY_TESTER)
+        self._create_element(obj_node, BCDE_LIBRARY_TYPE_APPLICATION_DEVICE, self._set_binary,
+                             create_device_value(self.disk_uuid, self.efi_part_uuid))
+        self._create_element(obj_node, BCDE_LIBRARY_TYPE_APPLICATION_PATH, self._set_sz,
+                             r'\EFI\Microsoft\Boot\memtest.efi')
+        self._create_element(obj_node, BCDE_LIBRARY_TYPE_DESCRIPTION, self._set_sz, r'Windows Memory Diagnostic')
+        self._create_element(obj_node, BCDE_LIBRARY_TYPE_PREFERRED_LOCALE, self._set_sz, LOCALE)
+        self._create_element(obj_node, BCDE_LIBRARY_TYPE_INHERIT, self._set_multi_sz, [
+            GUID_GLOBAL_SETTINGS_GROUP
+        ])
+        self._create_element(obj_node, BCDE_LIBRARY_TYPE_ALLOW_BAD_MEMORY_ACCESS, self._set_binary, b'\x01')
+
+    def _create_windows_resume(self):
+        obj_node = self._create_object(format_uuid(self.resume_uuid), OBJECT_TYPE_WINDOWS_RESUME)
+        self._create_element(obj_node, BCDE_LIBRARY_TYPE_APPLICATION_DEVICE, self._set_binary,
+                             create_device_value(self.disk_uuid, self.win_part_uuid))
+        self._create_element(obj_node, BCDE_LIBRARY_TYPE_APPLICATION_PATH, self._set_sz,
+                             r'\windows\system32\winresume.efi')
+        self._create_element(obj_node, BCDE_LIBRARY_TYPE_DESCRIPTION, self._set_sz, r'Windows Resume Application')
+        self._create_element(obj_node, BCDE_LIBRARY_TYPE_PREFERRED_LOCALE, self._set_sz, LOCALE)
+        self._create_element(obj_node, BCDE_LIBRARY_TYPE_INHERIT, self._set_multi_sz, [
+            GUID_RESUME_LOADER_SETTINGS_GROUP
+        ])
+        self._create_element(obj_node, BCDE_LIBRARY_TYPE_ISOLATED_EXECUTION_CONTEXT, self._set_binary, b'\x01')
+        # 0x15000075 is ???
+        self._create_element(obj_node, BCDE_LIBRARY_TYPE_ALLOWED_IN_MEMORY_SETTINGS, self._set_binary,
+                             pack_uint64(0x15000075))
+        self._create_element(obj_node, BCDE_RESUME_LOADER_TYPE_HIBERFILE_PATH, self._set_sz, r'\hiberfil.sys')
+        # 1 is the standard boot menu policy
+        self._create_element(obj_node, BCDE_RESUME_LOADER_TYPE_BOOT_MENU_POLICY, self._set_binary, pack_uint64(0x1))
 
     def _create_windows_loader(self):
         obj_node = self._create_object(format_uuid(self.loader_uuid), OBJECT_TYPE_WINDOWS_RESUME)

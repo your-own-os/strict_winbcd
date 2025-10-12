@@ -22,6 +22,7 @@
 # THE SOFTWARE.
 ################################################################################
 
+import uuid
 import hivex
 import struct
 import functools
@@ -80,6 +81,12 @@ class BCD:
     # FIXME: this is not flexible at all
     def create(self, description, disk_uuid, efi_part_uuid, win_part_uuid, loader_uuid, resume_uuid):
         assert self._nav.tell() == '/'
+
+        assert isinstance(disk_uuid, uuid.UUID)
+        assert isinstance(efi_part_uuid, uuid.UUID)
+        assert isinstance(win_part_uuid, uuid.UUID)
+        assert isinstance(loader_uuid, uuid.UUID)
+        assert isinstance(resume_uuid, uuid.UUID)
 
         def _uuid_to_device_id(uuid_val):
             # uuids are encoded with little endian for some parts
@@ -194,34 +201,43 @@ class BCD:
                 if True:
                     nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Device, 0x1, '11000001'))
                     if True:
+                        # Application device
                         nav4.set_value('Element', REG_BINARY, _create_device_value(disk_uuid, efi_part_uuid))
                     nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x2, '12000002'))
                     if True:
+                        # Application path
                         nav4.set_value('Element', REG_SZ, r'\EFI\Microsoft\Boot\bootmgfw.efi')
                     nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x4, '12000004'))
                     if True:
+                        # Description
                         nav4.set_value('Element', REG_SZ, r'Windows Boot Manager')
                     nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x5, '12000005'))
                     if True:
+                        # Preferred locale
                         nav4.set_value('Element', REG_SZ, r'en-US')
                     nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.ObjectList, 0x6, '12000006'))
                     if True:
+                        # Inherit
                         nav4.set_value('Element', REG_MULTI_SZ, [alias2guid("globalsettings")])
                     nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Object, 0x3, '23000003'))
                     if True:
+                        # Default object
                         nav4.set_value('Element', REG_SZ, guid_bracket(loader_uuid))
                     nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Object, 0x6, '23000006'))
                     if True:
+                        # Resume object
                         nav4.set_value('Element', REG_SZ, guid_bracket(resume_uuid))
                     nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.ObjectList, 0x1, '24000001'))
                     if True:
+                        # Display order
                         nav4.set_value('Element', REG_MULTI_SZ, [guid_bracket(loader_uuid)])
                     nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.ObjectList, 0x10, '24000010'))
                     if True:
+                        # Tools display order
                         nav4.set_value('Element', REG_MULTI_SZ, [alias2guid("memdiag")])
-                    # 30 seconds timeout
                     nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Integer, 0x4, '25000004'))
                     if True:
+                        # Timeout, 30 seconds
                         nav4.set_value('Element', REG_BINARY, struct.pack('<Q', 30))
 
             nav2 = nav.create_subkey(alias2guid('fwbootmgr'))
@@ -233,9 +249,11 @@ class BCD:
                 if True:
                     nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.ObjectList, 0x1, '24000001'))
                     if True:
+                        # Display order
                         nav4.set_value('Element', REG_MULTI_SZ, [alias2guid("bootmgr")])
                     nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Integer, 0x4, '25000004'))
                     if True:
+                        # Timeout
                         nav4.set_value('Element', REG_BINARY, struct.pack('<Q', 0))
 
             nav2 = nav.create_subkey(alias2guid('memdiag'))

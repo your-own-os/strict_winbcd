@@ -170,13 +170,10 @@ class HiveNavigator:
         key_name = path
 
         # Create the new key
-        self._hive.node_add_child(parent_nav._cur(), key_name)
+        new_node = self._hive.node_add_child(parent_nav._cur(), key_name)
 
-        # Create a new navigator for the new key if neccessary
-        new_nav = self.__class__(self._hive, self._root)
-        new_nav.seek(key_name)
-
-        return new_nav
+        # Create a new navigator for the new key
+        return self.__class__(self._hive, self._root, nav=self._nav + [new_node])
 
     def set_value(self, name, value_type, value, path='.'):
         '''Sets the value in a key-value pair in path. Create value if neccessary.'''

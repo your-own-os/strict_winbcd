@@ -1,5 +1,6 @@
 #!/usr/bin/python3
 
+import uuid
 import pybcd
 import shutil
 
@@ -7,7 +8,7 @@ import shutil
 
 shutil.copy("/usr/lib/python3.13/site-packages/pybcd/BCD.minimal", "BCD2")
 obj = pybcd.BCD("BCD2", readonly=False)
-obj.create("1", "2", "3", "4", "5", "6")
+obj.create(uuid.uuid4(), uuid.uuid4(), uuid.uuid4(), uuid.uuid4(), uuid.uuid4(), uuid.uuid4())
 
 
 obj = pybcd.BCD("BCD2")

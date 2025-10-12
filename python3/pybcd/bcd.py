@@ -269,7 +269,7 @@ class BCD:
                 if True:
                     # Preferred locale
                     nav4.set_value('Element', REG_SZ, r'en-US')
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.ObjectList, 0x6, '14000006'))                                                                                                                                                         █
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.ObjectList, 0x6, '14000006'))
                 if True:
                     # Inherit
                     nav4.set_value('Element', REG_MULTI_SZ, [alias2guid("bootloadersettings")])
@@ -525,4 +525,3 @@ def _create_device_value(disk_uuid, part_uuid):
     result[0x20:0x20 + 16] = _uuid_to_device_id(part_uuid)
     result[0x38:0x38 + 16] = _uuid_to_device_id(disk_uuid)
     return bytes(result)
-

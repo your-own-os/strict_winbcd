@@ -25,9 +25,6 @@ from .bcd import new_bcd
 
 __all__ = [
     "BootMode",
-    'BCD',
-    'BCDObject',
-    'BCDElement',
     'REG_NONE',
     'REG_SZ',
     'REG_EXPAND_SZ',
@@ -39,5 +36,9 @@ __all__ = [
     'REG_RESOURCE_LIST',
     'REG_FULL_RESOURCE_DESCRIPTIOR',
     'REG_RESOURCE_REQUIREMENTS_LISTS',
-    'REG_QWORD'
+    'REG_QWORD',
+    'BCD',
+    'BCDObject',
+    'BCDElement',
+    'new_bcd',
 ]

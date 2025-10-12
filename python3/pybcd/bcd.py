@@ -78,11 +78,12 @@ class BCD:
         else:
             return guid
 
-    def has_boot_device(self):
-        assert False
+    def has_boot_manager(self):
+        return self._nav.exists(alias2guid('bootmgr'))
 
-    def get_boot_device(self):
-        assert False
+    def get_boot_manager_info(self):
+        nav2 = self._nav.get(os.path.join("/Objects", alias2guid('bootmgr'), 'Elements', create_element_type(ElementClass.Library, ElementFormat.Device, 0x1, '11000001')))
+        return _device_value_to_uuids(nav2.value('Element'))
 
     def set_ems_enable(self, value):
         assert False
@@ -162,7 +163,7 @@ class BCD:
                 nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Device, 0x1, '11000001'))
                 if True:
                     # Application device
-                    nav4.set_value('Element', REG_BINARY, _create_device_value(disk_uuid, part_uuid))
+                    nav4.set_value('Element', REG_BINARY, _uuids_to_device_value(disk_uuid, part_uuid))
                 nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x2, '12000002'))
                 if True:
                     # Application path
@@ -205,7 +206,7 @@ class BCD:
                 nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Device, 0x1, '11000001'))
                 if True:
                     # Application device
-                    nav4.set_value('Element', REG_BINARY, _create_device_value(disk_uuid, part_uuid))
+                    nav4.set_value('Element', REG_BINARY, _uuids_to_device_value(disk_uuid, part_uuid))
                 nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x2, '12000002'))
                 if True:
                     # Application path
@@ -262,7 +263,7 @@ class BCD:
                 nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Device, 0x1, '11000001'))
                 if True:
                     # Application device
-                    nav4.set_value('Element', REG_BINARY, _create_device_value(disk_uuid, part_uuid))
+                    nav4.set_value('Element', REG_BINARY, _uuids_to_device_value(disk_uuid, part_uuid))
                 nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x2, '12000002'))
                 if True:
                     # Application path
@@ -290,7 +291,7 @@ class BCD:
                 nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Device, 0x1, '21000001'))
                 if True:
                     # OS device
-                    nav4.set_value('Element', REG_BINARY, _create_device_value(disk_uuid, part_uuid))
+                    nav4.set_value('Element', REG_BINARY, _uuids_to_device_value(disk_uuid, part_uuid))
                 nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.String, 0x2, '22000002'))
                 if True:
                     # System root
@@ -318,7 +319,7 @@ class BCD:
             if True:
                 nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Device, 0x1, '11000001'))
                 if True:
-                    nav4.set_value('Element', REG_BINARY, _create_device_value(disk_uuid, part_uuid))
+                    nav4.set_value('Element', REG_BINARY, _uuids_to_device_value(disk_uuid, part_uuid))
                 nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x2, '12000002'))
                 if True:
                     # Application path
@@ -516,18 +517,31 @@ def new_bcd(fname):
     hive.commit(fname)
 
 
-def _uuid_to_device_id(uuid_val):
-    # uuids are encoded with little endian for some parts
-    return bytearray(uuid_val.bytes_le)
-
-
-def _create_device_value(disk_uuid, part_uuid):
+def _uuids_to_device_value(disk_uuid, part_uuid):
     result = bytearray(0x58)
+
     # type is qualified partition
     result[0x10] = 0x06
+
     # unknown
     result[0x18] = 0x48
+
     # partition id
-    result[0x20:0x20 + 16] = _uuid_to_device_id(part_uuid)
-    result[0x38:0x38 + 16] = _uuid_to_device_id(disk_uuid)
+    result[0x20:0x20 + 16] = part_uuid.bytes_le
+    result[0x38:0x38 + 16] = disk_uuid.bytes_le
+
     return bytes(result)
+
+
+def _device_value_to_uuids(device_value):
+    assert len(device_value) == 0x58
+    assert device_value[0x10] == 0x06
+    assert device_value[0x18] == 0x48
+    
+    part_uuid_bytes = device_value[0x20:0x30]
+    part_uuid = uuid.UUID(bytes_le=bytes(part_uuid_bytes))
+    
+    disk_uuid_bytes = device_value[0x38:0x48]
+    disk_uuid = uuid.UUID(bytes_le=bytes(disk_uuid_bytes))
+    
+    return (disk_uuid, part_uuid)

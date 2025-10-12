@@ -234,16 +234,13 @@ class HiveNavigator:
                         if len(newnav) > 1:
                             newnav.pop()
                     else:
-                        try:
-                            child = self._hive.node_get_child(newnav[-1], key)
-                            if not child:
-                                raise RuntimeError
-                            newnav.append(child)
-                        except RuntimeError:
+                        child = self._hive.node_get_child(newnav[-1], key)
+                        if not child:
                             if raise_exception:
                                 raise ValueError('Could not locate key "%s" in path "%s"' % (key, path))
                             else:
                                 return False
+                        newnav.append(child)
 
             self._nav = newnav
             return True

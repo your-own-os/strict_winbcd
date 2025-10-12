@@ -83,7 +83,11 @@ class BCD:
 
     def get_boot_manager_info(self):
         nav2 = self._nav.get(os.path.join("/Objects", alias2guid('bootmgr'), 'Elements', create_element_type(ElementClass.Library, ElementFormat.Device, 0x1, '11000001')))
-        return _device_value_to_uuids(nav2.value('Element'))
+        ret = _device_value_to_uuids(nav2.value('Element'))
+        return {
+            "boot_disk_uuid": ret[0], 
+            "boot_part_uuid": ret[1],
+        }
 
     def set_ems_enable(self, value):
         assert False

@@ -2,6 +2,8 @@
 
 __version__ = '0.1.0'
 
+from .util import BootMode
+
 from .util import REG_NONE
 from .util import REG_SZ
 from .util import REG_EXPAND_SZ
@@ -22,6 +24,7 @@ from .bcdelement import BCDElement
 from .bcd import new_bcd
 
 __all__ = [
+    "BootMode",
     'BCD',
     'BCDObject',
     'BCDElement',

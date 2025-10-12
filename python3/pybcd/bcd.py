@@ -27,7 +27,7 @@ import uuid
 import shutil
 import struct
 import functools
-from .util import REG_SZ, REG_MULTI_SZ, REG_BINARY, REG_DWORD, HiveNavigator, guid_bracket, load_hive
+from .util import BootMode, REG_SZ, REG_MULTI_SZ, REG_BINARY, REG_DWORD, HiveNavigator, guid_bracket, load_hive
 from .objects import ObjectType, ObjectAppType, ObjectInheritClass, alias2guid, create_object_type
 from .elements import ElementClass, ElementFormat, create_element_type
 from .bcdobject import BCDObject, knownguids
@@ -78,319 +78,294 @@ class BCD:
         else:
             return guid
 
-    # FIXME: this is not flexible at all
-    def create(self, description, disk_uuid, efi_part_uuid, win_part_uuid, loader_uuid, resume_uuid):
-        assert self._nav.tell() == '/'
+    def has_boot_device(self):
+        assert False
 
+    def get_boot_device(self):
+        assert False
+
+    def set_ems_enable(self, value):
+        assert False
+
+    def set_debugger(self, debugger_type, **kwargs):
+        # 0x0: No debugger
+        # 0x1: 1394 (FireWire) debugger
+        # 0x2: USB 2.0/3.0 debugger
+        # 0x3: USB 3.0 debugger (specific variant)
+        # 0x4: Serial debugger (COM port) ← This is what 0x4 means
+        # 0x5: Network debugger (KDNET)
+        # 0x6: Hyper-V debugger
+        assert False
+
+    def set_hypervisor_debugger(self, value, debugger_type, **kwargs):
+        # 0x0: Disabled - No hypervisor debugging
+        # 0x1: Serial - Hypervisor debugging over serial port
+        # 0x2: 1394/FireWire - Hypervisor debugging over FireWire
+        # 0x3: USB - Hypervisor debugging over USB
+
+        # Serial Port number values:
+        # 0x1: COM1
+        # 0x2: COM2
+        # 0x3: COM3
+        # 0x4: COM4
+
+        # Common baud rates:
+        # 9600: Slow, reliable
+        # 19200: Medium
+        # 38400: Fast
+        # 115200: Very fast - typical for modern debugging
+
+        # 1394 Channel numbers:
+        # 0x1: Channel 1
+        # 0x2: Channel 2
+        # 0x3: Channel 3
+        # ...
+        # 0x1F: Channel 31 (max)
+
+        # USB target name (instead of port/baud)
+        # USB port configuration may also be needed
+
+        assert False
+
+    def add_boot_manager(self, boot_mode, disk_uuid, part_uuid):
+        assert isinstance(boot_mode, BootMode)
         assert isinstance(disk_uuid, uuid.UUID)
-        assert isinstance(efi_part_uuid, uuid.UUID)
-        assert isinstance(win_part_uuid, uuid.UUID)
-        assert isinstance(loader_uuid, uuid.UUID)
-        assert isinstance(resume_uuid, uuid.UUID)
+        assert isinstance(part_uuid, uuid.UUID)
 
-        def _uuid_to_device_id(uuid_val):
-            # uuids are encoded with little endian for some parts
-            return bytearray(uuid_val.bytes_le)
-
-        def _create_device_value(disk_uuid, part_uuid):
-            result = bytearray(0x58)
-            # type is qualified partition
-            result[0x10] = 0x06
-            # unknown
-            result[0x18] = 0x48
-            # partition id
-            result[0x20:0x20 + 16] = _uuid_to_device_id(part_uuid)
-            result[0x38:0x38 + 16] = _uuid_to_device_id(disk_uuid)
-            return bytes(result)
-
-        # create "Description"
-        nav = self._nav.create_subkey('Description')
+        # firmware boot manager
+        self._nav.delete_subkey(alias2guid('fwbootmgr'))
+        nav2 = self._nav.create_subkey(alias2guid('fwbootmgr'))
         if True:
-            nav.set_value('KeyName', REG_SZ, 'BCD00000000')
-            nav.set_value('System', REG_DWORD, 0x1)
-            nav.set_value('TreatAsSystem', REG_DWORD, 0x1)
+            nav3 = nav2.create_subkey('Description')
+            if True:
+                nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Application, ObjectAppType.FirmwareMgr, 0x1, 0x10100001))
+            nav3 = nav2.create_subkey('Elements')
+            if True:
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.ObjectList, 0x1, '24000001'))
+                if True:
+                    # Display order
+                    nav4.set_value('Element', REG_MULTI_SZ, [alias2guid("bootmgr")])
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Integer, 0x4, '25000004'))
+                if True:
+                    # Timeout, 0 seconds
+                    nav4.set_value('Element', REG_BINARY, struct.pack('<Q', 0))
 
-        # create "Objects"
-        nav = self._nav.create_subkey('Objects')
+        # boot manager
+        self._nav.delete_subkey(alias2guid('bootmgr'))
+        nav2 = self._nav.create_subkey(alias2guid('bootmgr'))
         if True:
-            nav2 = nav.create_subkey(alias2guid('emssettings'))
+            nav3 = nav2.create_subkey('Description')
             if True:
-                nav3 = nav2.create_subkey('Description')
-                if True:
-                    nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Inheritable, ObjectInheritClass.Library, 0x0, 0x20100000))
-                nav3 = nav2.create_subkey('Elements')
-                if True:
-                    # EMS enabled
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Boolean, 0x20, '16000020'))
-                    if True:
-                        nav4.set_value('Element', REG_BINARY, b'\x00')
-
-            nav2 = nav.create_subkey(alias2guid('dbgsettings'))
+                nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Application, ObjectAppType.FirmwareMgr, 0x2, 0x10100002))
+            nav3 = nav2.create_subkey('Elements')
             if True:
-                nav3 = nav2.create_subkey('Description')
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Device, 0x1, '11000001'))
                 if True:
-                    nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Inheritable, ObjectInheritClass.Library, 0x0, 0x20100000))
-                nav3 = nav2.create_subkey('Elements')
+                    # Application device
+                    nav4.set_value('Element', REG_BINARY, _create_device_value(disk_uuid, part_uuid))
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x2, '12000002'))
                 if True:
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Integer, 0x11, '15000011'))
-                    if True:
-                        # Debugger type
-                        nav4.set_value('Element', REG_BINARY, struct.pack('<Q', 0x4))
-
-            nav2 = nav.create_subkey(alias2guid('badmemory'))
-            if True:
-                nav3 = nav2.create_subkey('Description')
-                if True:
-                    nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Inheritable, ObjectInheritClass.Library, 0x0, 0x20100000))
-                nav3 = nav2.create_subkey('Elements')
-
-            nav2 = nav.create_subkey(alias2guid('globalsettings'))
-            if True:
-                nav3 = nav2.create_subkey('Description')
-                if True:
-                    nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Inheritable, ObjectInheritClass.Library, 0x0, 0x20100000))
-                nav3 = nav2.create_subkey('Elements')
-                if True:
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.ObjectList, 0x6, '14000006'))
-                    if True:
-                        nav4.set_value('Element', REG_MULTI_SZ, [alias2guid("dbgsettings"), alias2guid("emssettings"), alias2guid("badmemory")])
-
-            nav2 = nav.create_subkey(alias2guid('hypervisorsettings'))
-            if True:
-                nav3 = nav2.create_subkey('Description')
-                if True:
-                    nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Inheritable, ObjectInheritClass.Application, 0x3, 0x20200003))
-                nav3 = nav2.create_subkey('Elements')
-                if True:
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Integer, 0xf3, '250000f3'))
-                    if True:
-                        nav4.set_value('Element', REG_BINARY, struct.pack('<Q', 0x0))
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Integer, 0xf4, '250000f4'))
-                    if True:
-                        nav4.set_value('Element', REG_BINARY, struct.pack('<Q', 0x1))
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Integer, 0xf5, '250000f5'))
-                    if True:
-                        nav4.set_value('Element', REG_BINARY, struct.pack('<Q', 115200))
-
-            nav2 = nav.create_subkey(alias2guid('bootloadersettings'))
-            if True:
-                nav3 = nav2.create_subkey('Description')
-                if True:
-                    nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Inheritable, ObjectInheritClass.Application, 0x3, 0x20200003))
-                nav3 = nav2.create_subkey('Elements')
-                if True:
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.ObjectList, 0x6, '14000006'))
-                    if True:
-                        # Inherit
-                        nav4.set_value('Element', REG_MULTI_SZ, [alias2guid("globalsettings"), alias2guid("hypervisorsettings")])
-
-            nav2 = nav.create_subkey(guid_bracket(str(loader_uuid)))
-            if True:
-                nav3 = nav2.create_subkey('Description')
-                if True:
-                    nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Application, ObjectAppType.WinBootMgr, 0x4, 0x10200004))
-                nav3 = nav2.create_subkey('Elements')
-                if True:
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Device, 0x1, '11000001'))
-                    if True:
-                        # Application device
-                        nav4.set_value('Element', REG_BINARY, _create_device_value(disk_uuid, win_part_uuid))
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x2, '12000002'))
-                    if True:
-                        # Application path
-                        nav4.set_value('Element', REG_SZ, r'\windows\system32\winload.efi')
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x4, '12000004'))
-                    if True:
-                        # Description
-                        nav4.set_value('Element', REG_SZ, description)
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x5, '12000005'))
-                    if True:
-                        # Preferred locale
-                        nav4.set_value('Element', REG_SZ, r'en-US')
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.ObjectList, 0x6, '14000006'))
-                    if True:
-                        # Inherit
-                        nav4.set_value('Element', REG_MULTI_SZ, [alias2guid("bootloadersettings")])
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Boolean, 0x60, '16000060'))
-                    if True:
-                        # Isolated execution context
-                        nav4.set_value('Element', REG_BINARY, b'\x01')
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.IntegerList, 0x77, '17000077'))
-                    if True:
-                        # Allowed in memory settings, but 0x15000075 is ???
-                        nav4.set_value('Element', REG_BINARY, struct.pack('<Q', 0x15000075))
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Device, 0x1, '21000001'))
-                    if True:
-                        # OS device
-                        nav4.set_value('Element', REG_BINARY, _create_device_value(disk_uuid, win_part_uuid))
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.String, 0x2, '22000002'))
-                    if True:
-                        # System root
-                        nav4.set_value('Element', REG_SZ, r'\windows')
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Object, 0x3, '23000003'))
-                    if True:
-                        # Associated resume object
-                        nav4.set_value('Element', REG_SZ, guid_bracket(str(resume_uuid)))
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Integer, 0x20, '25000020'))
-                    if True:
-                        # Nx policy, 0 is opt in
-                        nav4.set_value('Element', REG_BINARY, struct.pack('<Q', 0))
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Integer, 0xc2, '250000c2'))
-                    if True:
-                        # Boot menu policy, 1 is standard
-                        nav4.set_value('Element', REG_BINARY, struct.pack('<Q', 0x1))
-
-            nav2 = nav.create_subkey(alias2guid('bootmgr'))
-            if True:
-                nav3 = nav2.create_subkey('Description')
-                if True:
-                    nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Application, ObjectAppType.FirmwareMgr, 0x2, 0x10100002))
-                nav3 = nav2.create_subkey('Elements')
-                if True:
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Device, 0x1, '11000001'))
-                    if True:
-                        # Application device
-                        nav4.set_value('Element', REG_BINARY, _create_device_value(disk_uuid, efi_part_uuid))
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x2, '12000002'))
-                    if True:
-                        # Application path
+                    # Application path
+                    if boot_mode == BootMode.UEFI:
                         nav4.set_value('Element', REG_SZ, r'\EFI\Microsoft\Boot\bootmgfw.efi')
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x4, '12000004'))
-                    if True:
-                        # Description
-                        nav4.set_value('Element', REG_SZ, r'Windows Boot Manager')
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x5, '12000005'))
-                    if True:
-                        # Preferred locale
-                        nav4.set_value('Element', REG_SZ, r'en-US')
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.ObjectList, 0x6, '14000006'))
-                    if True:
-                        # Inherit
-                        nav4.set_value('Element', REG_MULTI_SZ, [alias2guid("globalsettings")])
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Object, 0x3, '23000003'))
-                    if True:
-                        # Default object
-                        nav4.set_value('Element', REG_SZ, guid_bracket(str(loader_uuid)))
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Object, 0x6, '23000006'))
-                    if True:
-                        # Resume object
-                        nav4.set_value('Element', REG_SZ, guid_bracket(str(resume_uuid)))
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.ObjectList, 0x1, '24000001'))
-                    if True:
-                        # Display order
-                        nav4.set_value('Element', REG_MULTI_SZ, [guid_bracket(str(loader_uuid))])
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.ObjectList, 0x10, '24000010'))
-                    if True:
-                        # Tools display order
-                        nav4.set_value('Element', REG_MULTI_SZ, [alias2guid("memdiag")])
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Integer, 0x4, '25000004'))
-                    if True:
-                        # Timeout, 30 seconds
-                        nav4.set_value('Element', REG_BINARY, struct.pack('<Q', 30))
+                    elif boot_mode == BootMode.BIOS:
+                        assert False
+                    else:
+                        assert False
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x4, '12000004'))
+                if True:
+                    # Description
+                    nav4.set_value('Element', REG_SZ, r'Windows Boot Manager')
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x5, '12000005'))
+                if True:
+                    # Preferred locale
+                    nav4.set_value('Element', REG_SZ, r'en-US')
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.ObjectList, 0x6, '14000006'))
+                if True:
+                    # Inherit
+                    nav4.set_value('Element', REG_MULTI_SZ, [alias2guid("globalsettings")])
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Integer, 0x4, '25000004'))
+                if True:
+                    # Timeout, 0 seconds
+                    nav4.set_value('Element', REG_BINARY, struct.pack('<Q', 0))
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.ObjectList, 0x10, '24000010'))
+                if True:
+                    # Tools display order
+                    nav4.set_value('Element', REG_MULTI_SZ, [alias2guid("memdiag")])
 
-            nav2 = nav.create_subkey(alias2guid('fwbootmgr'))
+        # tools boot entry
+        self._nav.delete_subkey(alias2guid('memdiag'))
+        nav2 = self._nav.create_subkey(alias2guid('memdiag'))
+        if True:
+            nav3 = nav2.create_subkey('Description')
             if True:
-                nav3 = nav2.create_subkey('Description')
-                if True:
-                    nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Application, ObjectAppType.FirmwareMgr, 0x1, 0x10100001))
-                nav3 = nav2.create_subkey('Elements')
-                if True:
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.ObjectList, 0x1, '24000001'))
-                    if True:
-                        # Display order
-                        nav4.set_value('Element', REG_MULTI_SZ, [alias2guid("bootmgr")])
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Integer, 0x4, '25000004'))
-                    if True:
-                        # Timeout
-                        nav4.set_value('Element', REG_BINARY, struct.pack('<Q', 0))
-
-            nav2 = nav.create_subkey(alias2guid('memdiag'))
+                nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Application, ObjectAppType.WinBootMgr, 0x5, 0x10200005))
+            nav3 = nav2.create_subkey('Elements')
             if True:
-                nav3 = nav2.create_subkey('Description')
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Device, 0x1, '11000001'))
                 if True:
-                    nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Application, ObjectAppType.WinBootMgr, 0x5, 0x10200005))
-                nav3 = nav2.create_subkey('Elements')
+                    # Application device
+                    nav4.set_value('Element', REG_BINARY, _create_device_value(disk_uuid, part_uuid))
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x2, '12000002'))
                 if True:
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Device, 0x1, '11000001'))
-                    if True:
-                        # Application device
-                        nav4.set_value('Element', REG_BINARY, _create_device_value(disk_uuid, efi_part_uuid))
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x2, '12000002'))
-                    if True:
-                        # Application path
+                    # Application path
+                    if boot_mode == BootMode.UEFI:
                         nav4.set_value('Element', REG_SZ, r'\EFI\Microsoft\Boot\memtest.efi')
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x4, '12000004'))
-                    if True:
-                        # Description
-                        nav4.set_value('Element', REG_SZ, r'Windows Memory Diagnostic')
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x5, '12000005'))
-                    if True:
-                        # Preferred locale
-                        nav4.set_value('Element', REG_SZ, r'en-US')
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.ObjectList, 0x6, '14000006'))
-                    if True:
-                        # Inherit
-                        nav4.set_value('Element', REG_MULTI_SZ, [alias2guid("globalsettings")])
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Boolean, 0xb, '1600000b'))
-                    if True:
-                        # Allow bad memory access
-                        nav4.set_value('Element', REG_BINARY, b'\x01')
+                    elif boot_mode == BootMode.BIOS:
+                        assert False
+                    else:
+                        assert False
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x4, '12000004'))
+                if True:
+                    # Description
+                    nav4.set_value('Element', REG_SZ, r'Windows Memory Diagnostic')
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x5, '12000005'))
+                if True:
+                    # Preferred locale
+                    nav4.set_value('Element', REG_SZ, r'en-US')
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.ObjectList, 0x6, '14000006'))
+                if True:
+                    # Inherit
+                    nav4.set_value('Element', REG_MULTI_SZ, [alias2guid("globalsettings")])
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Boolean, 0xb, '1600000b'))
+                if True:
+                    # Allow bad memory access
+                    nav4.set_value('Element', REG_BINARY, b'\x01')
 
-            nav2 = nav.create_subkey(alias2guid('resumeloadersettings'))
+        # save
+        self._hive.commit(self._src)
+
+    def add_system(self, description, disk_uuid, part_uuid):
+        assert isinstance(disk_uuid, uuid.UUID)
+        assert isinstance(part_uuid, uuid.UUID)
+
+        loader_uuid = uuid.uuid4()
+        assert not self._nav.exists(guid_bracket(str(loader_uuid)))
+
+        resume_uuid = uuid.uuid4()
+        assert not self._nav.exists(guid_bracket(str(resume_uuid)))
+
+        # boot entry
+        nav2 = self._nav.create_subkey(guid_bracket(str(loader_uuid)))
+        if True:
+            nav3 = nav2.create_subkey('Description')
             if True:
-                nav3 = nav2.create_subkey('Description')
-                if True:
-                    nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Inheritable, ObjectInheritClass.Application, 0x4, 0x20200004))
-                nav3 = nav2.create_subkey('Elements')
-                if True:
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.ObjectList, 0x6, '14000006'))
-                    if True:
-                        # Inherit
-                        nav4.set_value('Element', REG_MULTI_SZ, [alias2guid("globalsettings")])
-
-            nav2 = nav.create_subkey(guid_bracket(str(resume_uuid)))
+                nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Application, ObjectAppType.WinBootMgr, 0x4, 0x10200004))
+            nav3 = nav2.create_subkey('Elements')
             if True:
-                nav3 = nav2.create_subkey('Description')
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Device, 0x1, '11000001'))
                 if True:
-                    nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Application, ObjectAppType.WinBootMgr, 0x4, 0x10200004))
-                nav3 = nav2.create_subkey('Elements')
+                    # Application device
+                    nav4.set_value('Element', REG_BINARY, _create_device_value(disk_uuid, part_uuid))
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x2, '12000002'))
                 if True:
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Device, 0x1, '11000001'))
-                    if True:
-                        nav4.set_value('Element', REG_BINARY, _create_device_value(disk_uuid, win_part_uuid))
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x2, '12000002'))
-                    if True:
-                        # Application path
-                        nav4.set_value('Element', REG_SZ, r'\EFI\Microsoft\Boot\winresume.efi')
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x4, '12000004'))
-                    if True:
-                        # Description
-                        nav4.set_value('Element', REG_SZ, r'Windows Resume Application')
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x5, '12000005'))
-                    if True:
-                        # Preferred locale
-                        nav4.set_value('Element', REG_SZ, r'en-US')
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.ObjectList, 0x6, '14000006'))
-                    if True:
-                        # Inherit
-                        nav4.set_value('Element', REG_MULTI_SZ, [alias2guid("resumeloadersettings")])
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Boolean, 0x60, '16000060'))
-                    if True:
-                        # Isolated execution context
-                        nav4.set_value('Element', REG_BINARY, b'\x01')
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.IntegerList, 0x77, '17000077'))
-                    if True:
-                        # Allowed in memory settings, but 0x15000075 is ???
-                        nav4.set_value('Element', REG_BINARY, struct.pack('<Q', 0x15000075))
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.String, 0x2, '22000002'))
-                    if True:
-                        # Hiberfile path
-                        nav4.set_value('Element', REG_SZ, r'\hiberfil.sys')
-                    nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Integer, 0x8, '25000008'))
-                    if True:
-                        # Boot menu policy
-                        nav4.set_value('Element', REG_BINARY, struct.pack('<Q', 0x1))
+                    # Application path
+                    nav4.set_value('Element', REG_SZ, r'\windows\system32\winload.efi')
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x4, '12000004'))
+                if True:
+                    # Description
+                    nav4.set_value('Element', REG_SZ, description)
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x5, '12000005'))
+                if True:
+                    # Preferred locale
+                    nav4.set_value('Element', REG_SZ, r'en-US')
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.ObjectList, 0x6, '14000006'))                                                                                                                                                         █
+                if True:
+                    # Inherit
+                    nav4.set_value('Element', REG_MULTI_SZ, [alias2guid("bootloadersettings")])
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Boolean, 0x60, '16000060'))
+                if True:
+                    # Isolated execution context
+                    nav4.set_value('Element', REG_BINARY, b'\x01')
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.IntegerList, 0x77, '17000077'))
+                if True:
+                    # Allowed in memory settings, but 0x15000075 is ???
+                    nav4.set_value('Element', REG_BINARY, struct.pack('<Q', 0x15000075))
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Device, 0x1, '21000001'))
+                if True:
+                    # OS device
+                    nav4.set_value('Element', REG_BINARY, _create_device_value(disk_uuid, part_uuid))
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.String, 0x2, '22000002'))
+                if True:
+                    # System root
+                    nav4.set_value('Element', REG_SZ, r'\windows')
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Object, 0x3, '23000003'))
+                if True:
+                    # Associated resume object
+                    nav4.set_value('Element', REG_SZ, guid_bracket(str(resume_uuid)))
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Integer, 0x20, '25000020'))
+                if True:
+                    # Nx policy, 0 is opt in
+                    nav4.set_value('Element', REG_BINARY, struct.pack('<Q', 0))
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Integer, 0xc2, '250000c2'))
+                if True:
+                    # Boot menu policy, 1 is standard
+                    nav4.set_value('Element', REG_BINARY, struct.pack('<Q', 0x1))
 
+        # resume entry
+        nav2 = self._nav.create_subkey(guid_bracket(str(resume_uuid)))
+        if True:
+            nav3 = nav2.create_subkey('Description')
+            if True:
+                nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Application, ObjectAppType.WinBootMgr, 0x4, 0x10200004))
+            nav3 = nav2.create_subkey('Elements')
+            if True:
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Device, 0x1, '11000001'))
+                if True:
+                    nav4.set_value('Element', REG_BINARY, _create_device_value(disk_uuid, part_uuid))
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x2, '12000002'))
+                if True:
+                    # Application path
+                    nav4.set_value('Element', REG_SZ, r'\EFI\Microsoft\Boot\winresume.efi')
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x4, '12000004'))
+                if True:
+                    # Description
+                    nav4.set_value('Element', REG_SZ, r'Windows Resume Application')
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x5, '12000005'))
+                if True:
+                    # Preferred locale
+                    nav4.set_value('Element', REG_SZ, r'en-US')
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.ObjectList, 0x6, '14000006'))
+                if True:
+                    # Inherit
+                    nav4.set_value('Element', REG_MULTI_SZ, [alias2guid("resumeloadersettings")])
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Boolean, 0x60, '16000060'))
+                if True:
+                    # Isolated execution context
+                    nav4.set_value('Element', REG_BINARY, b'\x01')
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.IntegerList, 0x77, '17000077'))
+                if True:
+                    # Allowed in memory settings, but 0x15000075 is ???
+                    nav4.set_value('Element', REG_BINARY, struct.pack('<Q', 0x15000075))
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.String, 0x2, '22000002'))
+                if True:
+                    # Hiberfile path
+                    nav4.set_value('Element', REG_SZ, r'\hiberfil.sys')
+                nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Integer, 0x8, '25000008'))
+                if True:
+                    # Boot menu policy
+                    nav4.set_value('Element', REG_BINARY, struct.pack('<Q', 0x1))
+
+        # boot manager
+        nav2 = self._nav.get(os.path.join("/Objects", alias2guid('bootmgr')))
+        if True:
+            # Default object
+            defaultObjectKey = create_element_type(ElementClass.Application, ElementFormat.Object, 0x3, '23000003')
+            if not nav2.exists(defaultObjectKey):
+                nav2.create_subkey(defaultObjectKey).set_value('Element', REG_SZ, guid_bracket(str(loader_uuid)))
+        if True:
+            # Display order
+            displayOrderKey = create_element_type(ElementClass.Application, ElementFormat.ObjectList, 0x1, '24000001')
+            if not nav2.exists(displayOrderKey):
+                nav2.create_subkey(displayOrderKey).set_value('Element', REG_MULTI_SZ, [guid_bracket(str(loader_uuid))])
+            else:
+                nav3 = nav2.get(displayOrderKey)
+                if not nav3.value_exists('Element'):
+                    nav3.set_value('Element', REG_MULTI_SZ, [guid_bracket(str(loader_uuid))])
+                else:
+                    nav3.set_value('Element', REG_MULTI_SZ, nav3.value('Element') + [guid_bracket(str(loader_uuid))])
+
+        # save
         self._hive.commit(self._src)
 
     def __getitem__(self, guid):
@@ -438,291 +413,101 @@ def new_bcd(fname):
     nav = nav.create_subkey('Description')
     if True:
         nav.set_value('KeyName', REG_SZ, 'BCD00000000')
-        nav.set_value('System', REG_DWORD, 0x1)
-        nav.set_value('TreatAsSystem', REG_DWORD, 0x1)
+        nav.set_value('System', REG_DWORD, 0x1)                 # FIXME
+        nav.set_value('TreatAsSystem', REG_DWORD, 0x1)          # FIXME
 
     # create "Objects"
     nav = nav.create_subkey('Objects')
+
+    # template object
+    nav2 = nav.create_subkey(alias2guid('emssettings'))
     if True:
-        nav2 = nav.create_subkey(alias2guid('emssettings'))
+        nav3 = nav2.create_subkey('Description')
         if True:
-            nav3 = nav2.create_subkey('Description')
-            if True:
-                nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Inheritable, ObjectInheritClass.Library, 0x0, 0x20100000))
-            nav3 = nav2.create_subkey('Elements')
-            if True:
-                # EMS enabled
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Boolean, 0x20, '16000020'))
-                if True:
-                    nav4.set_value('Element', REG_BINARY, b'\x00')
-
-        nav2 = nav.create_subkey(alias2guid('dbgsettings'))
+            nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Inheritable, ObjectInheritClass.Library, 0x0, 0x20100000))
+        nav3 = nav2.create_subkey('Elements')
         if True:
-            nav3 = nav2.create_subkey('Description')
+            # EMS enabled
+            nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Boolean, 0x20, '16000020'))
             if True:
-                nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Inheritable, ObjectInheritClass.Library, 0x0, 0x20100000))
-            nav3 = nav2.create_subkey('Elements')
-            if True:
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Integer, 0x11, '15000011'))
-                if True:
-                    # Debugger type
-                    nav4.set_value('Element', REG_BINARY, struct.pack('<Q', 0x4))
+                # disable EMS
+                nav4.set_value('Element', REG_BINARY, b'\x00')
 
-        nav2 = nav.create_subkey(alias2guid('badmemory'))
+    # template object
+    nav2 = nav.create_subkey(alias2guid('dbgsettings'))
+    if True:
+        nav3 = nav2.create_subkey('Description')
         if True:
-            nav3 = nav2.create_subkey('Description')
-            if True:
-                nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Inheritable, ObjectInheritClass.Library, 0x0, 0x20100000))
-            nav3 = nav2.create_subkey('Elements')
-
-        nav2 = nav.create_subkey(alias2guid('globalsettings'))
+            nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Inheritable, ObjectInheritClass.Library, 0x0, 0x20100000))
+        nav3 = nav2.create_subkey('Elements')
         if True:
-            nav3 = nav2.create_subkey('Description')
+            nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Integer, 0x11, '15000011'))
             if True:
-                nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Inheritable, ObjectInheritClass.Library, 0x0, 0x20100000))
-            nav3 = nav2.create_subkey('Elements')
-            if True:
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.ObjectList, 0x6, '14000006'))
-                if True:
-                    nav4.set_value('Element', REG_MULTI_SZ, [alias2guid("dbgsettings"), alias2guid("emssettings"), alias2guid("badmemory")])
+                # Debugger type, 0x0 means No Debugger
+                nav4.set_value('Element', REG_BINARY, struct.pack('<Q', 0x0))
 
-        nav2 = nav.create_subkey(alias2guid('hypervisorsettings'))
+    # template object
+    nav2 = nav.create_subkey(alias2guid('badmemory'))
+    if True:
+        nav3 = nav2.create_subkey('Description')
         if True:
-            nav3 = nav2.create_subkey('Description')
-            if True:
-                nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Inheritable, ObjectInheritClass.Application, 0x3, 0x20200003))
-            nav3 = nav2.create_subkey('Elements')
-            if True:
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Integer, 0xf3, '250000f3'))
-                if True:
-                    nav4.set_value('Element', REG_BINARY, struct.pack('<Q', 0x0))
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Integer, 0xf4, '250000f4'))
-                if True:
-                    nav4.set_value('Element', REG_BINARY, struct.pack('<Q', 0x1))
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Integer, 0xf5, '250000f5'))
-                if True:
-                    nav4.set_value('Element', REG_BINARY, struct.pack('<Q', 115200))
+            nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Inheritable, ObjectInheritClass.Library, 0x0, 0x20100000))
+        nav3 = nav2.create_subkey('Elements')
 
-        nav2 = nav.create_subkey(alias2guid('bootloadersettings'))
+    # template object
+    nav2 = nav.create_subkey(alias2guid('globalsettings'))
+    if True:
+        nav3 = nav2.create_subkey('Description')
         if True:
-            nav3 = nav2.create_subkey('Description')
-            if True:
-                nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Inheritable, ObjectInheritClass.Application, 0x3, 0x20200003))
-            nav3 = nav2.create_subkey('Elements')
-            if True:
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.ObjectList, 0x6, '14000006'))
-                if True:
-                    # Inherit
-                    nav4.set_value('Element', REG_MULTI_SZ, [alias2guid("globalsettings"), alias2guid("hypervisorsettings")])
-
-        nav2 = nav.create_subkey(guid_bracket(str(loader_uuid)))
+            nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Inheritable, ObjectInheritClass.Library, 0x0, 0x20100000))
+        nav3 = nav2.create_subkey('Elements')
         if True:
-            nav3 = nav2.create_subkey('Description')
+            nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.ObjectList, 0x6, '14000006'))
             if True:
-                nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Application, ObjectAppType.WinBootMgr, 0x4, 0x10200004))
-            nav3 = nav2.create_subkey('Elements')
-            if True:
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Device, 0x1, '11000001'))
-                if True:
-                    # Application device
-                    nav4.set_value('Element', REG_BINARY, _create_device_value(disk_uuid, win_part_uuid))
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x2, '12000002'))
-                if True:
-                    # Application path
-                    nav4.set_value('Element', REG_SZ, r'\windows\system32\winload.efi')
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x4, '12000004'))
-                if True:
-                    # Description
-                    nav4.set_value('Element', REG_SZ, description)
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x5, '12000005'))
-                if True:
-                    # Preferred locale
-                    nav4.set_value('Element', REG_SZ, r'en-US')
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.ObjectList, 0x6, '14000006'))
-                if True:
-                    # Inherit
-                    nav4.set_value('Element', REG_MULTI_SZ, [alias2guid("bootloadersettings")])
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Boolean, 0x60, '16000060'))
-                if True:
-                    # Isolated execution context
-                    nav4.set_value('Element', REG_BINARY, b'\x01')
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.IntegerList, 0x77, '17000077'))
-                if True:
-                    # Allowed in memory settings, but 0x15000075 is ???
-                    nav4.set_value('Element', REG_BINARY, struct.pack('<Q', 0x15000075))
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Device, 0x1, '21000001'))
-                if True:
-                    # OS device
-                    nav4.set_value('Element', REG_BINARY, _create_device_value(disk_uuid, win_part_uuid))
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.String, 0x2, '22000002'))
-                if True:
-                    # System root
-                    nav4.set_value('Element', REG_SZ, r'\windows')
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Object, 0x3, '23000003'))
-                if True:
-                    # Associated resume object
-                    nav4.set_value('Element', REG_SZ, guid_bracket(str(resume_uuid)))
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Integer, 0x20, '25000020'))
-                if True:
-                    # Nx policy, 0 is opt in
-                    nav4.set_value('Element', REG_BINARY, struct.pack('<Q', 0))
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Integer, 0xc2, '250000c2'))
-                if True:
-                    # Boot menu policy, 1 is standard
-                    nav4.set_value('Element', REG_BINARY, struct.pack('<Q', 0x1))
+                # Inherit
+                nav4.set_value('Element', REG_MULTI_SZ, [alias2guid("dbgsettings"), alias2guid("emssettings"), alias2guid("badmemory")])
 
-        nav2 = nav.create_subkey(alias2guid('bootmgr'))
+    # template object
+    nav2 = nav.create_subkey(alias2guid('hypervisorsettings'))
+    if True:
+        nav3 = nav2.create_subkey('Description')
         if True:
-            nav3 = nav2.create_subkey('Description')
-            if True:
-                nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Application, ObjectAppType.FirmwareMgr, 0x2, 0x10100002))
-            nav3 = nav2.create_subkey('Elements')
-            if True:
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Device, 0x1, '11000001'))
-                if True:
-                    # Application device
-                    nav4.set_value('Element', REG_BINARY, _create_device_value(disk_uuid, efi_part_uuid))
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x2, '12000002'))
-                if True:
-                    # Application path
-                    nav4.set_value('Element', REG_SZ, r'\EFI\Microsoft\Boot\bootmgfw.efi')
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x4, '12000004'))
-                if True:
-                    # Description
-                    nav4.set_value('Element', REG_SZ, r'Windows Boot Manager')
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x5, '12000005'))
-                if True:
-                    # Preferred locale
-                    nav4.set_value('Element', REG_SZ, r'en-US')
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.ObjectList, 0x6, '14000006'))
-                if True:
-                    # Inherit
-                    nav4.set_value('Element', REG_MULTI_SZ, [alias2guid("globalsettings")])
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Object, 0x3, '23000003'))
-                if True:
-                    # Default object
-                    nav4.set_value('Element', REG_SZ, guid_bracket(str(loader_uuid)))
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Object, 0x6, '23000006'))
-                if True:
-                    # Resume object
-                    nav4.set_value('Element', REG_SZ, guid_bracket(str(resume_uuid)))
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.ObjectList, 0x1, '24000001'))
-                if True:
-                    # Display order
-                    nav4.set_value('Element', REG_MULTI_SZ, [guid_bracket(str(loader_uuid))])
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.ObjectList, 0x10, '24000010'))
-                if True:
-                    # Tools display order
-                    nav4.set_value('Element', REG_MULTI_SZ, [alias2guid("memdiag")])
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Integer, 0x4, '25000004'))
-                if True:
-                    # Timeout, 30 seconds
-                    nav4.set_value('Element', REG_BINARY, struct.pack('<Q', 30))
-
-        nav2 = nav.create_subkey(alias2guid('fwbootmgr'))
+            nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Inheritable, ObjectInheritClass.Application, 0x3, 0x20200003))
+        nav3 = nav2.create_subkey('Elements')
         if True:
-            nav3 = nav2.create_subkey('Description')
+            nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Integer, 0xf3, '250000f3'))
             if True:
-                nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Application, ObjectAppType.FirmwareMgr, 0x1, 0x10100001))
-            nav3 = nav2.create_subkey('Elements')
-            if True:
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.ObjectList, 0x1, '24000001'))
-                if True:
-                    # Display order
-                    nav4.set_value('Element', REG_MULTI_SZ, [alias2guid("bootmgr")])
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Integer, 0x4, '25000004'))
-                if True:
-                    # Timeout
-                    nav4.set_value('Element', REG_BINARY, struct.pack('<Q', 0))
+                # Hypervisor debugger type, 0x0 means Disabled
+                nav4.set_value('Element', REG_BINARY, struct.pack('<Q', 0x0))
 
-        nav2 = nav.create_subkey(alias2guid('memdiag'))
+    # template objects
+    nav2 = nav.create_subkey(alias2guid('bootloadersettings'))
+    if True:
+        nav3 = nav2.create_subkey('Description')
         if True:
-            nav3 = nav2.create_subkey('Description')
-            if True:
-                nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Application, ObjectAppType.WinBootMgr, 0x5, 0x10200005))
-            nav3 = nav2.create_subkey('Elements')
-            if True:
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Device, 0x1, '11000001'))
-                if True:
-                    # Application device
-                    nav4.set_value('Element', REG_BINARY, _create_device_value(disk_uuid, efi_part_uuid))
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x2, '12000002'))
-                if True:
-                    # Application path
-                    nav4.set_value('Element', REG_SZ, r'\EFI\Microsoft\Boot\memtest.efi')
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x4, '12000004'))
-                if True:
-                    # Description
-                    nav4.set_value('Element', REG_SZ, r'Windows Memory Diagnostic')
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x5, '12000005'))
-                if True:
-                    # Preferred locale
-                    nav4.set_value('Element', REG_SZ, r'en-US')
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.ObjectList, 0x6, '14000006'))
-                if True:
-                    # Inherit
-                    nav4.set_value('Element', REG_MULTI_SZ, [alias2guid("globalsettings")])
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Boolean, 0xb, '1600000b'))
-                if True:
-                    # Allow bad memory access
-                    nav4.set_value('Element', REG_BINARY, b'\x01')
-
-        nav2 = nav.create_subkey(alias2guid('resumeloadersettings'))
+            nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Inheritable, ObjectInheritClass.Application, 0x3, 0x20200003))
+        nav3 = nav2.create_subkey('Elements')
         if True:
-            nav3 = nav2.create_subkey('Description')
+            nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.ObjectList, 0x6, '14000006'))
             if True:
-                nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Inheritable, ObjectInheritClass.Application, 0x4, 0x20200004))
-            nav3 = nav2.create_subkey('Elements')
-            if True:
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.ObjectList, 0x6, '14000006'))
-                if True:
-                    # Inherit
-                    nav4.set_value('Element', REG_MULTI_SZ, [alias2guid("globalsettings")])
+                # Inherit
+                nav4.set_value('Element', REG_MULTI_SZ, [alias2guid("globalsettings"), alias2guid("hypervisorsettings")])
 
-        nav2 = nav.create_subkey(guid_bracket(str(resume_uuid)))
+    # template objects
+    nav2 = nav.create_subkey(alias2guid('resumeloadersettings'))
+    if True:
+        nav3 = nav2.create_subkey('Description')
         if True:
-            nav3 = nav2.create_subkey('Description')
+            nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Inheritable, ObjectInheritClass.Application, 0x4, 0x20200004))
+        nav3 = nav2.create_subkey('Elements')
+        if True:
+            nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.ObjectList, 0x6, '14000006'))
             if True:
-                nav3.set_value('Type', REG_DWORD, create_object_type(ObjectType.Application, ObjectAppType.WinBootMgr, 0x4, 0x10200004))
-            nav3 = nav2.create_subkey('Elements')
-            if True:
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Device, 0x1, '11000001'))
-                if True:
-                    nav4.set_value('Element', REG_BINARY, _create_device_value(disk_uuid, win_part_uuid))
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x2, '12000002'))
-                if True:
-                    # Application path
-                    nav4.set_value('Element', REG_SZ, r'\EFI\Microsoft\Boot\winresume.efi')
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x4, '12000004'))
-                if True:
-                    # Description
-                    nav4.set_value('Element', REG_SZ, r'Windows Resume Application')
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.String, 0x5, '12000005'))
-                if True:
-                    # Preferred locale
-                    nav4.set_value('Element', REG_SZ, r'en-US')
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.ObjectList, 0x6, '14000006'))
-                if True:
-                    # Inherit
-                    nav4.set_value('Element', REG_MULTI_SZ, [alias2guid("resumeloadersettings")])
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Boolean, 0x60, '16000060'))
-                if True:
-                    # Isolated execution context
-                    nav4.set_value('Element', REG_BINARY, b'\x01')
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.IntegerList, 0x77, '17000077'))
-                if True:
-                    # Allowed in memory settings, but 0x15000075 is ???
-                    nav4.set_value('Element', REG_BINARY, struct.pack('<Q', 0x15000075))
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.String, 0x2, '22000002'))
-                if True:
-                    # Hiberfile path
-                    nav4.set_value('Element', REG_SZ, r'\hiberfil.sys')
-                nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Integer, 0x8, '25000008'))
-                if True:
-                    # Boot menu policy
-                    nav4.set_value('Element', REG_BINARY, struct.pack('<Q', 0x1))
+                # Inherit
+                nav4.set_value('Element', REG_MULTI_SZ, [alias2guid("globalsettings")])
 
-    self._hive.commit(self._src)
+    # save
+    hive.commit(fname)
 
 
 def _uuid_to_device_id(uuid_val):

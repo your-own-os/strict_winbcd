@@ -23,9 +23,16 @@
 ################################################################################
 
 import re
+import enum
 import hivex
 import libhivexmod
 import struct
+
+
+class BootMode(enum.Enum):
+    BIOS = enum.auto()
+    EFI = enum.auto()
+
 
 REG_NONE = 0
 REG_SZ = 1
@@ -176,6 +183,23 @@ class HiveNavigator:
 
         # Create a new navigator for the new key
         return self.__class__(self._hive, self._root, nav=self._nav + [new_node])
+
+    def delete_subkey(self, path):
+        '''Deletes the key at the specified path. Path can be absolute or relative.'''
+        assert len(path) > 0
+
+        # FIXME
+        assert not ('/' in path or '\\' in path)
+        parent_nav = self
+        key_name = path
+
+        # Find the key
+        if not parent_nav.exists(key_name):
+            return
+        nav = parent_nav.get(key_name)
+
+        # Delete the key
+        self._hive.node_delete(parent_nav._cur(), nav._cur())
 
     def set_value(self, name, value_type, value, path='.'):
         '''Sets the value in a key-value pair in path. Create value if neccessary.'''

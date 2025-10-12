@@ -29,7 +29,7 @@ from .bcdelement import BCDElement
 
 class BCDObject:
 
-    def __init__(self, bcd, guid=None):
+    def __init__(self, bcd, guid):
         self.rootnode = -1
         self.bcd = bcd
         self.title = None

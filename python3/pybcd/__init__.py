@@ -2,10 +2,6 @@
 
 __version__ = '0.1.0'
 
-from .bcd import BCD
-from .bcdobject import BCDObject
-from .bcdelement import BCDElement
-
 from .util import REG_NONE
 from .util import REG_SZ
 from .util import REG_EXPAND_SZ
@@ -18,6 +14,12 @@ from .util import REG_RESOURCE_LIST
 from .util import REG_FULL_RESOURCE_DESCRIPTIOR
 from .util import REG_RESOURCE_REQUIREMENTS_LISTS
 from .util import REG_QWORD
+
+from .bcd import BCD
+from .bcdobject import BCDObject
+from .bcdelement import BCDElement
+
+from .bcd import new_bcd
 
 __all__ = [
     'BCD',

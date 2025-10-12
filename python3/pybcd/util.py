@@ -23,6 +23,8 @@
 ################################################################################
 
 import re
+import hivex
+import libhivexmod
 import struct
 
 REG_NONE = 0
@@ -298,6 +300,17 @@ def guid_unbracket(val, strict=True):
             return val
     else:
         raise ValueError('"%s" is not a valid guid' % val)
+
+
+def load_hive(fname, readonly):
+    # because hivex craps out with a bad file, but still tries to release in the
+    # __del__ method, we first check here to see if it can all be loaded.
+    try:
+        h = libhivexmod.open(fname, 0)
+        libhivexmod.close(h)
+    except RuntimeError:
+        raise IOError('Unable to load the registry hive "%s"!' % (fname))
+    return hivex.Hivex(fname, write=(not readonly))
 
 
 class callbacklist(list):

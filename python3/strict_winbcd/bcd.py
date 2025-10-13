@@ -89,6 +89,22 @@ class BCD:
             "boot_part_uuid": ret[1],
         }
 
+    def is_ems_enabled(self):
+        nav2 = self._nav.get("/Objects", alias2guid('emssettings'), "Elements", create_element_type(ElementClass.Library, ElementFormat.Boolean, 0x20, '16000020'))
+        ret = nav2.value("Element")
+        if ret == b'\x00':
+            return False
+        elif ret == b'\x01':
+            return True
+        else:
+            assert False
+
+    def get_debugger_info(self):
+        assert False
+
+    def get_hypervisor_debugger_info(self):
+        assert False
+
     def set_ems_enable(self, value):
         assert False
 

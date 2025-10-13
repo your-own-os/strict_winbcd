@@ -7,10 +7,7 @@ import shutil
 
 # obj = strict_winbcd.BCD("/usr/lib/python3.13/site-packages/strict_winbcd/BCD.minimal")
 
-shutil.copy("/usr/lib/python3.13/site-packages/strict_winbcd/BCD.minimal", "BCD2")
-obj = strict_winbcd.BCD("BCD2", readonly=False)
-obj.create("desc", uuid.uuid4(), uuid.uuid4(), uuid.uuid4(), uuid.uuid4(), uuid.uuid4())
-
+strict_winbcd.new_bcd("BCD2")
 
 obj = strict_winbcd.BCD("BCD2")
 a = open("a.txt", "w")
@@ -27,6 +24,11 @@ print(obj.default, file=a)
 print(obj.osloaders, file=a)
 print(obj.objects, file=a)
 a.close()
+
+
+obj.create("desc", uuid.uuid4(), uuid.uuid4(), uuid.uuid4(), uuid.uuid4(), uuid.uuid4())
+
+
 
 
 obj = strict_winbcd.BCD("td/BCD")

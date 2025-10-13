@@ -34,18 +34,19 @@ class BootMode(enum.Enum):
     EFI = enum.auto()
 
 
-REG_NONE = 0
-REG_SZ = 1
-REG_EXPAND_SZ = 2
-REG_BINARY = 3
-REG_DWORD = 4
-REG_DWORD_BIG_ENDIAN = 5
-REG_LINK = 6
-REG_MULTI_SZ = 7
-REG_RESOURCE_LIST = 8
-REG_FULL_RESOURCE_DESCRIPTIOR = 9
-REG_RESOURCE_REQUIREMENTS_LISTS = 10
-REG_QWORD = 11
+class RegValueType(enum.IntEnum):
+    REG_NONE = 0
+    REG_SZ = 1
+    REG_EXPAND_SZ = 2
+    REG_BINARY = 3
+    REG_DWORD = 4
+    REG_DWORD_BIG_ENDIAN = 5
+    REG_LINK = 6
+    REG_MULTI_SZ = 7
+    REG_RESOURCE_LIST = 8
+    REG_FULL_RESOURCE_DESCRIPTIOR = 9
+    REG_RESOURCE_REQUIREMENTS_LISTS = 10
+    REG_QWORD = 11
 
 
 class HiveNavigator:
@@ -103,17 +104,17 @@ class HiveNavigator:
             vn = nav._hive.node_get_value(nav._cur(), name)
             t = nav._hive.value_type(vn)[0]
 
-            if t == REG_SZ:
+            if t == RegValueType.REG_SZ:
                 v = nav._hive.value_string(vn)
-            elif t == REG_MULTI_SZ:
+            elif t == RegValueType.REG_MULTI_SZ:
                 v = nav._hive.value_multiple_strings(vn)
-            elif t == REG_DWORD:
+            elif t == RegValueType.REG_DWORD:
                 v = nav._hive.value_dword(vn)
-            elif t == REG_QWORD:
+            elif t == RegValueType.REG_QWORD:
                 v = nav._hive.value_qword(vn)
             else:
                 v = nav._hive.value_value(vn)[1]
-                if t == REG_BINARY and isinstance(v, str):
+                if t == RegValueType.REG_BINARY and isinstance(v, str):
                     v = v.encode()
 
             if v is None:
@@ -206,17 +207,17 @@ class HiveNavigator:
         nav = self.get(path) if path != '.' else self
 
         # Set the new value based on type
-        if value_type == REG_SZ:
-            self._set_value(nav._cur(), name, REG_SZ, value.encode('utf-16-le') + b'\x00\x00')
-        elif value_type == REG_EXPAND_SZ:
+        if value_type == RegValueType.REG_SZ:
+            self._set_value(nav._cur(), name, RegValueType.REG_SZ, value.encode('utf-16-le') + b'\x00\x00')
+        elif value_type == RegValueType.REG_EXPAND_SZ:
             assert False
-        elif value_type == REG_BINARY:
-            self._set_value(nav._cur(), name, REG_BINARY, value)
-        elif value_type == REG_DWORD:
-            self._set_value(nav._cur(), name, REG_DWORD, struct.pack('<I', value))
-        elif value_type == REG_MULTI_SZ:
-            self._set_value(nav._cur(), name, REG_MULTI_SZ, b''.join(x.encode('utf-16-le') + b'\x00\x00' for x in value) + b'\x00\x00')
-        elif value_type == REG_QWORD:
+        elif value_type == RegValueType.REG_BINARY:
+            self._set_value(nav._cur(), name, RegValueType.REG_BINARY, value)
+        elif value_type == RegValueType.REG_DWORD:
+            self._set_value(nav._cur(), name, RegValueType.REG_DWORD, struct.pack('<I', value))
+        elif value_type == RegValueType.REG_MULTI_SZ:
+            self._set_value(nav._cur(), name, RegValueType.REG_MULTI_SZ, b''.join(x.encode('utf-16-le') + b'\x00\x00' for x in value) + b'\x00\x00')
+        elif value_type == RegValueType.REG_QWORD:
             assert False
         else:
             assert False

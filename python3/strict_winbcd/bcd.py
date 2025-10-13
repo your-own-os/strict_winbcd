@@ -662,3 +662,61 @@ def _device_value_to_uuids(device_value):
     disk_uuid = uuid.UUID(bytes_le=bytes(disk_uuid_bytes))
 
     return (disk_uuid, part_uuid)
+
+
+
+
+def _uuids_to_device_value(disk_uuid, part_uuid):
+    result = bytearray(0x58)
+
+    # type is qualified partition
+    result[0x10] = 0x06
+
+    # unknown
+    result[0x18] = 0x48
+
+    # Partition UUID - handle fields separately
+    part_bytes = part_uuid.bytes_le
+    # First 4 bytes (time_low) in little-endian
+    result[0x20:0x24] = part_bytes[0:4]
+    # Next 2 bytes (time_mid) in little-endian  
+    result[0x24:0x26] = part_bytes[4:6]
+    # Next 2 bytes (time_hi_version) in little-endian
+    result[0x26:0x28] = part_bytes[6:8]
+    # The remaining 8 bytes (clock_seq + node)
+    result[0x28:0x30] = part_bytes[8:16]
+    
+    # Disk UUID - same treatment
+    disk_bytes = disk_uuid.bytes_le
+    result[0x38:0x3C] = disk_bytes[0:4]
+    result[0x3C:0x3E] = disk_bytes[4:6]
+    result[0x3E:0x40] = disk_bytes[6:8]
+    result[0x40:0x48] = disk_bytes[8:16]
+
+    return bytes(result)
+
+
+def _device_value_to_uuids(device_value):
+    assert len(device_value) == 0x58
+    assert device_value[0x10] == 0x06
+    assert device_value[0x18] == 0x48
+
+    # Reconstruct partition UUID from individual fields
+    part_bytes = bytearray(16)
+    part_bytes[0:4] = device_value[0x20:0x24]  # time_low
+    part_bytes[4:6] = device_value[0x24:0x26]  # time_mid  
+    part_bytes[6:8] = device_value[0x26:0x28]  # time_hi_version
+    part_bytes[8:16] = device_value[0x28:0x30] # clock_seq + node
+    
+    part_uuid = uuid.UUID(bytes_le=bytes(part_bytes))
+
+    # Reconstruct disk UUID from individual fields
+    disk_bytes = bytearray(16)
+    disk_bytes[0:4] = device_value[0x38:0x3C]  # time_low
+    disk_bytes[4:6] = device_value[0x3C:0x3E]  # time_mid
+    disk_bytes[6:8] = device_value[0x3E:0x40]  # time_hi_version
+    disk_bytes[8:16] = device_value[0x40:0x48] # clock_seq + node
+    
+    disk_uuid = uuid.UUID(bytes_le=bytes(disk_bytes))
+
+    return (disk_uuid, part_uuid)

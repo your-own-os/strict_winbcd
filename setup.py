@@ -12,23 +12,23 @@ classif = [
 ]
 
 setup(
-    name='strcit_winbcd',
+    name='strict_winbcd',
     version='0.1.0',
     description='Reading and writing Microsoft Windows BCD (Boot Configuration Data) file in a strict manner.',
     author='Fpemud',
     author_email='fpemud@sina.com',
     license='MIT',
     classifiers=classif,
-    url='https://gitee.com/your-own-os/strcit_winbcd',
+    url='https://gitee.com/your-own-os/strict_winbcd',
     download_url='',
     packages=[
-        'strcit_winbcd'
+        'strict_winbcd'
     ],
     package_dir={
-        'strcit_winbcd': 'python3/strcit_winbcd'
+        'strict_winbcd': 'python3/strict_winbcd'
     },
     package_data={
-        'strcit_winbcd': ['*'],
+        'strict_winbcd': ['*'],
     },
     install_requires=[
         'hivex',

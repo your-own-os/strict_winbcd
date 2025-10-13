@@ -51,7 +51,7 @@ class RegValueType(enum.IntEnum):
 
 class HiveNavigator:
 
-    "# The perfect companion class to hivex, it's a HiveNavigator that allows simple parsing of a registry hive."
+    '''# The perfect companion class to hivex, it's a HiveNavigator that allows simple parsing of a registry hive.'''
 
     def __init__(self, hive, root, nav=None):
         self._hive = hive
@@ -69,34 +69,41 @@ class HiveNavigator:
         return str(self)
 
     def exists(self, path):
-        'Returns True if the given pathation (key) exists.'
+        '''Returns True if the given pathation (key) exists.'''
+
         new = self.__class__(self._hive, self._root, nav=self._nav)
         return new._seek(path, False)
 
     def get(self, path):
-        'Get a new HiveNavigator class focused at path.'
+        '''Get a new HiveNavigator class focused at path.'''
+
         new = self.__class__(self._hive, self._root, nav=self._nav)
         new._seek(path, True)
         return new
 
     def tell(self):
-        'Gives a path representation of the focus in the hive.'
+        '''Gives a path representation of the focus in the hive.'''
+
         return '/' + '/'.join([self._hive.node_name(i) for i in self._nav][1:])
 
     def seek(self, path):
-        'Seek to a new subkey. Inodes and paths are supported.'
+        '''Seek to a new subkey. Inodes and paths are supported.'''
+
         self._seek(path, True)
 
     def key(self):
-        'Returns the name of the current key.'
+        '''Returns the name of the current key.'''
+
         return self._hive.node_name(self._cur())
 
     def subkeys(self, path='.'):
-        'Lists all subkeys of the current focused key or path.'
+        '''Lists all subkeys of the current focused key or path.'''
+
         return [self._hive.node_name(i) for i in self._hive.node_children(self.get(path)._cur())]
 
     def value(self, name, **kwargs):
-        'Gets the value in a key-value pair in path. default can be used.'
+        '''Gets the value in a key-value pair in path. default can be used.'''
+
         nav = self.get(kwargs['path']) if 'path' in kwargs else self
         v = None
 
@@ -129,15 +136,18 @@ class HiveNavigator:
         return v
 
     def values(self, path='.'):
-        'Lists all values of this key or path.'
+        '''Lists all values of this key or path.'''
+
         return [self._hive.value_key(i) for i in self._hive.node_values(self.get(path)._cur())]
 
     def value_dict(self, path='.'):
-        'Provides a dictionary of the key-value pairs in this registry key.'
+        '''Provides a dictionary of the key-value pairs in this registry key.'''
+
         return {k: self.value(k, path=path) for k in self.values(path)}
 
     def value_exists(self, name, path='.'):
-        'Returns True if the value name exists in key path.'
+        '''Returns True if the value name exists in key path.'''
+
         nav = self.get(path) if path != '.' else self
 
         try:
@@ -147,18 +157,19 @@ class HiveNavigator:
             return False
 
     def value_type(self, name, path='.'):
-        'Returns the type of the value in path'
+        '''Returns the type of the value in path'''
+
         nav = self.get(path) if path != '.' else self
 
         try:
             vn = nav._hive.node_get_value(nav._cur(), name)
             return int(nav._hive.value_type(vn)[0])
-
         except RuntimeError:
             raise KeyError('Value "%s" not found in key "%s"' % (name, nav.tell()))
 
     def walk(self, path='.'):
-        'Recurses through path and returns (focus, keys, value_dict) similar to os.walk'
+        '''Recurses through path and returns (focus, keys, value_dict) similar to os.walk'''
+
         keys = self.subkeys(path)
         vals = self.value_dict(path)
         yield (path, keys, vals)
@@ -170,40 +181,43 @@ class HiveNavigator:
             for i in self.walk(newpath):
                 yield i
 
-    def create_subkey(self, path):
+    def create_key(self, path):
         '''Creates a new key at the specified path. Path can be absolute or relative.'''
-        assert len(path) > 0
 
-        # FIXME
-        assert not ('/' in path or '\\' in path)
-        parent_nav = self
-        key_name = path
+        parent_nav = None
+        key_name = None
+        if True:
+            idx = path.rfind('/')
+            if idx != -1:
+                parent_nav = self.get(path[:idx])
+                key_name = path[idx+1:]
+            else:
+                idx = path.rfind('\\')
+                if idx != -1:
+                    parent_nav = self.get(path[:idx])
+                    key_name = path[idx+1:]
+                else:
+                    parent_nav = self
+                    key_name = path
 
-        # Create the new key
         new_node = self._hive.node_add_child(parent_nav._cur(), key_name)
 
-        # Create a new navigator for the new key
-        return self.__class__(self._hive, self._root, nav=self._nav + [new_node])
+        # Create and return a new navigator for the new key
+        return self.__class__(self._hive, self._root, nav=parent_nav._nav + [new_node])
 
-    def delete_subkey(self, path):
+    def delete_key(self, path):
         '''Deletes the key at the specified path. Path can be absolute or relative.'''
-        assert len(path) > 0
 
-        # FIXME
-        assert not ('/' in path or '\\' in path)
-        parent_nav = self
-        key_name = path
-
-        # Find the key
-        if not parent_nav.exists(key_name):
+        if not self.exists(path):
             return
-        nav = parent_nav.get(key_name)
 
-        # Delete the key
+        nav = self.get(path)
+        parent_nav = nav.get("..")
         self._hive.node_delete(parent_nav._cur(), nav._cur())
 
     def set_value(self, name, value_type, value, path='.'):
         '''Sets the value in a key-value pair in path. Create value if neccessary.'''
+
         nav = self.get(path) if path != '.' else self
 
         # Set the new value based on type
@@ -223,7 +237,8 @@ class HiveNavigator:
             assert False
 
     def _cur(self):
-        'The currently focused inode'
+        '''The currently focused inode'''
+
         return self._nav[-1]
 
     def _seek(self, path, raise_exception):

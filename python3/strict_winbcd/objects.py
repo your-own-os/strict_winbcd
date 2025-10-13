@@ -119,7 +119,6 @@ def alias2guid(alias):
     for k, v in knownguids.items():
         if v[0] == alias:
             return k
-    print(alias)
     assert False
 
 

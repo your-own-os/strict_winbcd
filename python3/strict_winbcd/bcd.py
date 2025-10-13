@@ -43,9 +43,9 @@ class BCD:
         self._objects = None
 
         if not self._nav.exists("/Description"):
-            raise ParseError('key "Description" not found')
+            raise ParseError('key "/Description" not found')
         if not self._nav.exists("/Objects"):
-            raise ParseError('key "Objects" not found')
+            raise ParseError('key "/Objects" not found')
 
         if not self._nav.exists(os.path.join("/Objects", alias2guid('emssettings'))):
             # FIXME: should check more
@@ -518,107 +518,107 @@ def new_bcd(fname):
     nav = HiveNavigator(hive, hive.root())
 
     # create "Description"
-    nav = nav.create_subkey('Description')
+    nav2 = nav.create_subkey('Description')
     if True:
-        nav.set_value('KeyName', RegValueType.REG_SZ, 'BCD00000000')
-        nav.set_value('System', RegValueType.REG_DWORD, 0x1)                 # FIXME
-        nav.set_value('TreatAsSystem', RegValueType.REG_DWORD, 0x1)          # FIXME
+        nav2.set_value('KeyName', RegValueType.REG_SZ, 'BCD00000000')
+        nav2.set_value('System', RegValueType.REG_DWORD, 0x1)                 # FIXME
+        nav2.set_value('TreatAsSystem', RegValueType.REG_DWORD, 0x1)          # FIXME
 
     # create "Objects"
-    nav = nav.create_subkey('Objects')
+    nav2 = nav.create_subkey('Objects')
 
     # template object
-    nav2 = nav.create_subkey(alias2guid('emssettings'))
+    nav3 = nav2.create_subkey(alias2guid('emssettings'))
     if True:
-        nav3 = nav2.create_subkey('Description')
+        nav4 = nav3.create_subkey('Description')
         if True:
-            nav3.set_value('Type', RegValueType.REG_DWORD, create_object_type(ObjectType.Inheritable, ObjectInheritClass.Library, 0x0, 0x20100000))
+            nav4.set_value('Type', RegValueType.REG_DWORD, create_object_type(ObjectType.Inheritable, ObjectInheritClass.Library, 0x0, 0x20100000))
 
-        nav3 = nav2.create_subkey('Elements')
+        nav4 = nav3.create_subkey('Elements')
         if True:
             # EMS enabled
-            nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Boolean, 0x20, '16000020'))
+            nav5 = nav4.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Boolean, 0x20, '16000020'))
             if True:
                 # disable EMS
-                nav4.set_value('Element', RegValueType.REG_BINARY, b'\x00')
+                nav5.set_value('Element', RegValueType.REG_BINARY, b'\x00')
 
     # template object
-    nav2 = nav.create_subkey(alias2guid('dbgsettings'))
+    nav3 = nav2.create_subkey(alias2guid('dbgsettings'))
     if True:
-        nav3 = nav2.create_subkey('Description')
+        nav4 = nav3.create_subkey('Description')
         if True:
-            nav3.set_value('Type', RegValueType.REG_DWORD, create_object_type(ObjectType.Inheritable, ObjectInheritClass.Library, 0x0, 0x20100000))
+            nav4.set_value('Type', RegValueType.REG_DWORD, create_object_type(ObjectType.Inheritable, ObjectInheritClass.Library, 0x0, 0x20100000))
 
-        nav3 = nav2.create_subkey('Elements')
+        nav4 = nav3.create_subkey('Elements')
         if True:
             # Debugger type, 0x0 means No Debugger
-            nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Integer, 0x11, '15000011'))
+            nav5 = nav4.create_subkey(create_element_type(ElementClass.Library, ElementFormat.Integer, 0x11, '15000011'))
             if True:
-                nav4.set_value('Element', RegValueType.REG_BINARY, struct.pack('<Q', 0x0))
+                nav5.set_value('Element', RegValueType.REG_BINARY, struct.pack('<Q', 0x0))
 
     # template object
-    nav2 = nav.create_subkey(alias2guid('badmemory'))
+    nav3 = nav2.create_subkey(alias2guid('badmemory'))
     if True:
-        nav3 = nav2.create_subkey('Description')
+        nav4 = nav3.create_subkey('Description')
         if True:
-            nav3.set_value('Type', RegValueType.REG_DWORD, create_object_type(ObjectType.Inheritable, ObjectInheritClass.Library, 0x0, 0x20100000))
-        nav3 = nav2.create_subkey('Elements')
+            nav4.set_value('Type', RegValueType.REG_DWORD, create_object_type(ObjectType.Inheritable, ObjectInheritClass.Library, 0x0, 0x20100000))
+        nav4 = nav3.create_subkey('Elements')
 
     # template object
-    nav2 = nav.create_subkey(alias2guid('globalsettings'))
+    nav3 = nav2.create_subkey(alias2guid('globalsettings'))
     if True:
-        nav3 = nav2.create_subkey('Description')
+        nav4 = nav3.create_subkey('Description')
         if True:
-            nav3.set_value('Type', RegValueType.REG_DWORD, create_object_type(ObjectType.Inheritable, ObjectInheritClass.Library, 0x0, 0x20100000))
+            nav4.set_value('Type', RegValueType.REG_DWORD, create_object_type(ObjectType.Inheritable, ObjectInheritClass.Library, 0x0, 0x20100000))
 
-        nav3 = nav2.create_subkey('Elements')
+        nav4 = nav3.create_subkey('Elements')
         if True:
             # Inherit
-            nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.ObjectList, 0x6, '14000006'))
+            nav5 = nav4.create_subkey(create_element_type(ElementClass.Library, ElementFormat.ObjectList, 0x6, '14000006'))
             if True:
-                nav4.set_value('Element', RegValueType.REG_MULTI_SZ, [alias2guid("dbgsettings"), alias2guid("emssettings"), alias2guid("badmemory")])
+                nav5.set_value('Element', RegValueType.REG_MULTI_SZ, [alias2guid("dbgsettings"), alias2guid("emssettings"), alias2guid("badmemory")])
 
     # template object
-    nav2 = nav.create_subkey(alias2guid('hypervisorsettings'))
+    nav3 = nav2.create_subkey(alias2guid('hypervisorsettings'))
     if True:
-        nav3 = nav2.create_subkey('Description')
+        nav4 = nav3.create_subkey('Description')
         if True:
-            nav3.set_value('Type', RegValueType.REG_DWORD, create_object_type(ObjectType.Inheritable, ObjectInheritClass.Application, 0x3, 0x20200003))
+            nav4.set_value('Type', RegValueType.REG_DWORD, create_object_type(ObjectType.Inheritable, ObjectInheritClass.Application, 0x3, 0x20200003))
 
-        nav3 = nav2.create_subkey('Elements')
+        nav4 = nav3.create_subkey('Elements')
         if True:
             # Hypervisor debugger type, 0x0 means Disabled
-            nav4 = nav3.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Integer, 0xf3, '250000f3'))
+            nav5 = nav4.create_subkey(create_element_type(ElementClass.Application, ElementFormat.Integer, 0xf3, '250000f3'))
             if True:
-                nav4.set_value('Element', RegValueType.REG_BINARY, struct.pack('<Q', 0x0))
+                nav5.set_value('Element', RegValueType.REG_BINARY, struct.pack('<Q', 0x0))
 
     # template objects
-    nav2 = nav.create_subkey(alias2guid('bootloadersettings'))
+    nav3 = nav2.create_subkey(alias2guid('bootloadersettings'))
     if True:
-        nav3 = nav2.create_subkey('Description')
+        nav4 = nav3.create_subkey('Description')
         if True:
-            nav3.set_value('Type', RegValueType.REG_DWORD, create_object_type(ObjectType.Inheritable, ObjectInheritClass.Application, 0x3, 0x20200003))
+            nav4.set_value('Type', RegValueType.REG_DWORD, create_object_type(ObjectType.Inheritable, ObjectInheritClass.Application, 0x3, 0x20200003))
 
-        nav3 = nav2.create_subkey('Elements')
+        nav4 = nav3.create_subkey('Elements')
         if True:
             # Inherit
-            nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.ObjectList, 0x6, '14000006'))
+            nav5 = nav4.create_subkey(create_element_type(ElementClass.Library, ElementFormat.ObjectList, 0x6, '14000006'))
             if True:
-                nav4.set_value('Element', RegValueType.REG_MULTI_SZ, [alias2guid("globalsettings"), alias2guid("hypervisorsettings")])
+                nav5.set_value('Element', RegValueType.REG_MULTI_SZ, [alias2guid("globalsettings"), alias2guid("hypervisorsettings")])
 
     # template objects
-    nav2 = nav.create_subkey(alias2guid('resumeloadersettings'))
+    nav3 = nav2.create_subkey(alias2guid('resumeloadersettings'))
     if True:
-        nav3 = nav2.create_subkey('Description')
+        nav4 = nav3.create_subkey('Description')
         if True:
-            nav3.set_value('Type', RegValueType.REG_DWORD, create_object_type(ObjectType.Inheritable, ObjectInheritClass.Application, 0x4, 0x20200004))
+            nav4.set_value('Type', RegValueType.REG_DWORD, create_object_type(ObjectType.Inheritable, ObjectInheritClass.Application, 0x4, 0x20200004))
 
-        nav3 = nav2.create_subkey('Elements')
+        nav4 = nav3.create_subkey('Elements')
         if True:
             # Inherit
-            nav4 = nav3.create_subkey(create_element_type(ElementClass.Library, ElementFormat.ObjectList, 0x6, '14000006'))
+            nav5 = nav4.create_subkey(create_element_type(ElementClass.Library, ElementFormat.ObjectList, 0x6, '14000006'))
             if True:
-                nav4.set_value('Element', RegValueType.REG_MULTI_SZ, [alias2guid("globalsettings")])
+                nav5.set_value('Element', RegValueType.REG_MULTI_SZ, [alias2guid("globalsettings")])
 
     # save
     hive.commit(fname)

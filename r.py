@@ -2,12 +2,12 @@
 
 import sys
 import uuid
-import pybcd
+import strict_winbcd
 import shutil
 
-# obj = pybcd.BCD("/usr/lib/python3.13/site-packages/pybcd/BCD.minimal")
+# obj = strict_winbcd.BCD("/usr/lib/python3.13/site-packages/strict_winbcd/BCD.minimal")
 
-obj = pybcd.BCD("td/BCD")
+obj = strict_winbcd.BCD("td/BCD")
 a = sys.stdout
 
 for path, keys, vals in obj._nav.walk():

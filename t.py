@@ -1,22 +1,22 @@
 #!/usr/bin/python3
 
 import uuid
-import pybcd
-import pybcd.objects
+import strcit_winbcd
+import strcit_winbcd.objects
 import shutil
 
-# obj = pybcd.BCD("/usr/lib/python3.13/site-packages/pybcd/BCD.minimal")
+# obj = strcit_winbcd.BCD("/usr/lib/python3.13/site-packages/strcit_winbcd/BCD.minimal")
 
-shutil.copy("/usr/lib/python3.13/site-packages/pybcd/BCD.minimal", "BCD2")
-obj = pybcd.BCD("BCD2", readonly=False)
+shutil.copy("/usr/lib/python3.13/site-packages/strcit_winbcd/BCD.minimal", "BCD2")
+obj = strcit_winbcd.BCD("BCD2", readonly=False)
 obj.create("desc", uuid.uuid4(), uuid.uuid4(), uuid.uuid4(), uuid.uuid4(), uuid.uuid4())
 
 
-obj = pybcd.BCD("BCD2")
+obj = strcit_winbcd.BCD("BCD2")
 a = open("a.txt", "w")
 
 for path, keys, vals in obj._nav.walk():
-    for k, v in pybcd.objects.knownguids.items():
+    for k, v in strcit_winbcd.objects.knownguids.items():
         path = path.replace(k, v[0])
     print(path, file=a)
     for k, v in vals.items():
@@ -29,11 +29,11 @@ print(obj.objects, file=a)
 a.close()
 
 
-obj = pybcd.BCD("td/BCD")
+obj = strcit_winbcd.BCD("td/BCD")
 a = open("b.txt", "w")
 
 for path, keys, vals in obj._nav.walk():
-    for k, v in pybcd.objects.knownguids.items():
+    for k, v in strcit_winbcd.objects.knownguids.items():
         path = path.replace(k, v[0])
     print(path, file=a)
     for k, v in vals.items():

@@ -502,6 +502,12 @@ class BCD:
     def __hash__(self):
         return hash(frozenset((hash(o) for o in self.objects)))
 
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        pass
+
     def _generate_objects(self):
         if self._nav.exists('/Objects'):
             self._objects = tuple((BCDObject(self, guid) for guid in self._nav.subkeys('/Objects')))

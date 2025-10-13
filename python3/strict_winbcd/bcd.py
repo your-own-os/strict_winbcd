@@ -28,6 +28,7 @@ import shutil
 import struct
 import functools
 from .util import BootMode, REG_SZ, REG_MULTI_SZ, REG_BINARY, REG_DWORD, HiveNavigator, guid_bracket, load_hive
+from .errors import ParseError
 from .objects import ObjectType, ObjectAppType, ObjectInheritClass, alias2guid, create_object_type
 from .elements import ElementClass, ElementFormat, create_element_type
 from .bcdobject import BCDObject, knownguids
@@ -40,6 +41,35 @@ class BCD:
         self._hive = load_hive(src, readonly)
         self._nav = HiveNavigator(self._hive, self._hive.root())
         self._objects = None
+
+        if not self._nav.exists("/Description"):
+            raise ParseError('key "Description" not found')
+        if not self._nav.exists("/Objects"):
+            raise ParseError('key "Objects" not found')
+
+        if not self._nav.exists(os.path.join("/Objects", alias2guid('emssettings'))):
+            # FIXME: should check more
+            raise ParseError('object "emssettings" not found')
+
+        if not self._nav.exists(os.path.join("/Objects", alias2guid('dbgsettings'))):
+            # FIXME: should check more
+            raise ParseError('object "dbgsettings" not found')
+
+        if not self._nav.exists(os.path.join("/Objects", alias2guid('badmemory'))):
+            # FIXME: should check more
+            raise ParseError('object "badmemory" not found')
+
+        if not self._nav.exists(os.path.join("/Objects", alias2guid('hypervsettings'))):
+            # FIXME: should check more
+            raise ParseError('object "hypervsettings" not found')
+
+        if not self._nav.exists(os.path.join("/Objects", alias2guid('bootloadersettings'))):
+            # FIXME: should check more
+            raise ParseError('object "bootloadersettings" not found')
+
+        if not self._nav.exists(os.path.join("/Objects", alias2guid('resumeloadersettings'))):
+            # FIXME: should check more
+            raise ParseError('object "resumeloadersettings" not found')
 
     @property
     @functools.lru_cache(maxsize=None)
@@ -105,8 +135,9 @@ class BCD:
     def get_hypervisor_debugger_info(self):
         assert False
 
-    def set_ems_enable(self, value):
-        assert False
+    def set_ems_enabled(self, value):
+        nav2 = self._nav.get("/Objects", alias2guid('emssettings'), "Elements", create_element_type(ElementClass.Library, ElementFormat.Boolean, 0x20, '16000020'))
+        nav2.set_value("Element", b'\x01' if value else b'\x00')
 
     def set_debugger(self, debugger_type, **kwargs):
         # 0x0: No debugger

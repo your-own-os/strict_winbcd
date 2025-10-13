@@ -15,7 +15,7 @@ classif = [
 setup(
     name='strcit_winbcd',
     version='0.1.0',
-    description='A Python library for reading and writing Windows BCD (Boot Configuration Data) files',
+    description='Reading and writing Microsoft Windows BCD (Boot Configuration Data) file in a strict manner.',
     author='Fpemud',
     author_email='fpemud@sina.com',
     license='MIT',

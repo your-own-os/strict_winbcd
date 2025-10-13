@@ -367,9 +367,9 @@ class BCD:
                     nav4.set_value('Element', RegValueType.REG_BINARY, b'\x01')
 
                 # Allowed in memory settings, but 0x15000075 is ???
-                nav4 = nav3.create_key(create_element_type(ElementClass.Library, ElementFormat.IntegerList, 0x77, '17000077'))
-                if True:
-                    nav4.set_value('Element', RegValueType.REG_BINARY, struct.pack('<Q', 0x15000075))
+                # nav4 = nav3.create_key(create_element_type(ElementClass.Library, ElementFormat.IntegerList, 0x77, '17000077'))        FIXME: only needed in EFI?
+                # if True:
+                #     nav4.set_value('Element', RegValueType.REG_BINARY, struct.pack('<Q', 0x15000075))
 
                 # OS device
                 nav4 = nav3.create_key(create_element_type(ElementClass.Application, ElementFormat.Device, 0x1, '21000001'))
@@ -444,9 +444,9 @@ class BCD:
                     nav4.set_value('Element', RegValueType.REG_BINARY, b'\x01')
 
                 # Allowed in memory settings, but 0x15000075 is ???
-                nav4 = nav3.create_key(create_element_type(ElementClass.Library, ElementFormat.IntegerList, 0x77, '17000077'))
-                if True:
-                    nav4.set_value('Element', RegValueType.REG_BINARY, struct.pack('<Q', 0x15000075))
+                # nav4 = nav3.create_key(create_element_type(ElementClass.Library, ElementFormat.IntegerList, 0x77, '17000077'))
+                # if True:
+                #     nav4.set_value('Element', RegValueType.REG_BINARY, struct.pack('<Q', 0x15000075))
 
                 # Hiberfile path
                 nav4 = nav3.create_key(create_element_type(ElementClass.Application, ElementFormat.String, 0x2, '22000002'))

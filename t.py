@@ -9,7 +9,10 @@ import shutil
 
 strict_winbcd.new_bcd("BCD2")
 
-obj = strict_winbcd.BCD("BCD2")
+obj = strict_winbcd.BCD("BCD2", readonly=False)
+obj.add_boot_manager(strict_winbcd.BootMode.BIOS, uuid.uuid4(), uuid.uuid4())
+obj.add_system("Windows 7", uuid.uuid4(), uuid.uuid4())
+
 a = open("a.txt", "w")
 
 for path, keys, vals in obj._nav.walk():
@@ -24,10 +27,6 @@ print(obj.default, file=a)
 print(obj.osloaders, file=a)
 print(obj.objects, file=a)
 a.close()
-
-
-obj.create("desc", uuid.uuid4(), uuid.uuid4(), uuid.uuid4(), uuid.uuid4(), uuid.uuid4())
-
 
 
 

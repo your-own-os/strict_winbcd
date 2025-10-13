@@ -514,7 +514,7 @@ def new_bcd(fname):
     selfDir = os.path.dirname(os.path.realpath(__file__))
     shutil.copy(os.path.join(selfDir, "BCD.minimal"), fname)
 
-    hive = load_hive(fname, True)
+    hive = load_hive(fname, readonly=False)
     nav = HiveNavigator(hive, hive.root())
 
     # create "Description"

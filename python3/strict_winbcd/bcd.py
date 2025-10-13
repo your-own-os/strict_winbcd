@@ -185,24 +185,29 @@ class BCD:
         assert isinstance(boot_part_uuid, uuid.UUID)
 
         # firmware boot manager
-        self._nav.delete_key(os.path.join("/Objects", alias2guid('fwbootmgr')))
-        nav2 = self._nav.create_key(os.path.join("/Objects", alias2guid('fwbootmgr')))
-        if True:
-            nav3 = nav2.create_key('Description')
+        if boot_mode == BootMode.EFI:
+            self._nav.delete_key(os.path.join("/Objects", alias2guid('fwbootmgr')))
+            nav2 = self._nav.create_key(os.path.join("/Objects", alias2guid('fwbootmgr')))
             if True:
-                nav3.set_value('Type', RegValueType.REG_DWORD, create_object_type(ObjectType.Application, ObjectAppType.FirmwareMgr, 0x1, 0x10100001))
-
-            nav3 = nav2.create_key('Elements')
-            if True:
-                # Display order
-                nav4 = nav3.create_key(create_element_type(ElementClass.Application, ElementFormat.ObjectList, 0x1, '24000001'))
+                nav3 = nav2.create_key('Description')
                 if True:
-                    nav4.set_value('Element', RegValueType.REG_MULTI_SZ, [alias2guid("bootmgr")])
+                    nav3.set_value('Type', RegValueType.REG_DWORD, create_object_type(ObjectType.Application, ObjectAppType.FirmwareMgr, 0x1, 0x10100001))
 
-                # Timeout, 0 seconds
-                nav4 = nav3.create_key(create_element_type(ElementClass.Application, ElementFormat.Integer, 0x4, '25000004'))
+                nav3 = nav2.create_key('Elements')
                 if True:
-                    nav4.set_value('Element', RegValueType.REG_BINARY, struct.pack('<Q', 0))
+                    # Display order
+                    nav4 = nav3.create_key(create_element_type(ElementClass.Application, ElementFormat.ObjectList, 0x1, '24000001'))
+                    if True:
+                        nav4.set_value('Element', RegValueType.REG_MULTI_SZ, [alias2guid("bootmgr")])
+
+                    # Timeout, 0 seconds
+                    nav4 = nav3.create_key(create_element_type(ElementClass.Application, ElementFormat.Integer, 0x4, '25000004'))
+                    if True:
+                        nav4.set_value('Element', RegValueType.REG_BINARY, struct.pack('<Q', 0))
+        elif boot_mode == BootMode.BIOS:
+            self._nav.delete_key(os.path.join("/Objects", alias2guid('fwbootmgr')))
+        else:
+            assert False
 
         # boot manager
         self._nav.delete_key(os.path.join("/Objects", alias2guid('bootmgr')))

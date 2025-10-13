@@ -5,16 +5,8 @@ import strict_winbcd
 import strict_winbcd.objects
 import shutil
 
-# obj = strict_winbcd.BCD("/usr/lib/python3.13/site-packages/strict_winbcd/BCD.minimal")
-
-strict_winbcd.new_bcd("BCD2")
-
-obj = strict_winbcd.BCD("BCD2", readonly=False)
-obj.add_boot_manager(strict_winbcd.BootMode.BIOS, uuid.uuid4(), uuid.uuid4())
-obj.add_system("Windows 7", uuid.uuid4(), uuid.uuid4())
-
+obj = strict_winbcd.BCD("/home/fpemud/test10/stage4-mswin_7/partition0.mntdir/Boot/BCD")
 a = open("a.txt", "w")
-
 for path, keys, vals in obj._nav.walk():
     for k, v in strict_winbcd.objects.knownguids.items():
         path = path.replace(k, v[0])
@@ -30,9 +22,8 @@ a.close()
 
 
 
-obj = strict_winbcd.BCD("td/BCD")
+obj = strict_winbcd.BCD("/home/fpemud/test10/stage4-mswin_7/partition0.mntdir/Boot/BCD.bak")
 a = open("b.txt", "w")
-
 for path, keys, vals in obj._nav.walk():
     for k, v in strict_winbcd.objects.knownguids.items():
         path = path.replace(k, v[0])

@@ -179,10 +179,10 @@ class BCD:
 
         assert False
 
-    def add_boot_manager(self, boot_mode, disk_uuid, part_uuid):
+    def add_boot_manager(self, boot_mode, boot_disk_uuid, boot_part_uuid):
         assert isinstance(boot_mode, BootMode)
-        assert isinstance(disk_uuid, uuid.UUID)
-        assert isinstance(part_uuid, uuid.UUID)
+        assert isinstance(boot_disk_uuid, uuid.UUID)
+        assert isinstance(boot_part_uuid, uuid.UUID)
 
         # firmware boot manager
         self._nav.delete_key(os.path.join("/Objects", alias2guid('fwbootmgr')))
@@ -217,7 +217,7 @@ class BCD:
                 # Application device
                 nav4 = nav3.create_key(create_element_type(ElementClass.Library, ElementFormat.Device, 0x1, '11000001'))
                 if True:
-                    nav4.set_value('Element', RegValueType.REG_BINARY, _uuids_to_device_value(disk_uuid, part_uuid))
+                    nav4.set_value('Element', RegValueType.REG_BINARY, _uuids_to_device_value(boot_disk_uuid, boot_part_uuid))
 
                 if boot_mode == BootMode.EFI:
                     # Application path
@@ -267,7 +267,7 @@ class BCD:
                 # Application device
                 nav4 = nav3.create_key(create_element_type(ElementClass.Library, ElementFormat.Device, 0x1, '11000001'))
                 if True:
-                    nav4.set_value('Element', RegValueType.REG_BINARY, _uuids_to_device_value(disk_uuid, part_uuid))
+                    nav4.set_value('Element', RegValueType.REG_BINARY, _uuids_to_device_value(boot_disk_uuid, boot_part_uuid))
 
                 # Application path
                 nav4 = nav3.create_key(create_element_type(ElementClass.Library, ElementFormat.String, 0x2, '12000002'))
@@ -302,9 +302,9 @@ class BCD:
         # save
         self._hive.commit(self._src)
 
-    def add_system(self, description, disk_uuid, part_uuid):
-        assert isinstance(disk_uuid, uuid.UUID)
-        assert isinstance(part_uuid, uuid.UUID)
+    def add_system(self, description, boot_disk_uuid, boot_part_uuid):
+        assert isinstance(boot_disk_uuid, uuid.UUID)
+        assert isinstance(boot_part_uuid, uuid.UUID)
 
         if self._nav.exists(os.path.join("/Objects", alias2guid('bootmgr'), create_element_type(ElementClass.Library, ElementFormat.String, 0x2, '12000002'))):
             boot_mode = BootMode.EFI
@@ -329,7 +329,7 @@ class BCD:
                 # Application device
                 nav4 = nav3.create_key(create_element_type(ElementClass.Library, ElementFormat.Device, 0x1, '11000001'))
                 if True:
-                    nav4.set_value('Element', RegValueType.REG_BINARY, _uuids_to_device_value(disk_uuid, part_uuid))
+                    nav4.set_value('Element', RegValueType.REG_BINARY, _uuids_to_device_value(boot_disk_uuid, boot_part_uuid))
 
                 # Application path
                 nav4 = nav3.create_key(create_element_type(ElementClass.Library, ElementFormat.String, 0x2, '12000002'))
@@ -369,7 +369,7 @@ class BCD:
                 # OS device
                 nav4 = nav3.create_key(create_element_type(ElementClass.Application, ElementFormat.Device, 0x1, '21000001'))
                 if True:
-                    nav4.set_value('Element', RegValueType.REG_BINARY, _uuids_to_device_value(disk_uuid, part_uuid))
+                    nav4.set_value('Element', RegValueType.REG_BINARY, _uuids_to_device_value(boot_disk_uuid, boot_part_uuid))
 
                 # System root
                 nav4 = nav3.create_key(create_element_type(ElementClass.Application, ElementFormat.String, 0x2, '22000002'))
@@ -406,7 +406,7 @@ class BCD:
                 # Application device
                 nav4 = nav3.create_key(create_element_type(ElementClass.Library, ElementFormat.Device, 0x1, '11000001'))
                 if True:
-                    nav4.set_value('Element', RegValueType.REG_BINARY, _uuids_to_device_value(disk_uuid, part_uuid))
+                    nav4.set_value('Element', RegValueType.REG_BINARY, _uuids_to_device_value(boot_disk_uuid, boot_part_uuid))
 
                 # Application path
                 nav4 = nav3.create_key(create_element_type(ElementClass.Library, ElementFormat.String, 0x2, '12000002'))
